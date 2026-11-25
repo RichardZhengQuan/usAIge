@@ -91,7 +91,6 @@ struct UsageTimelineProvider: TimelineProvider {
 
 struct UsageComplicationView: View {
     @Environment(\.widgetFamily) private var widgetFamily
-    @Environment(\.widgetRenderingMode) private var renderingMode
     let entry: UsageTimelineEntry
     private let familyOverride: WidgetFamily?
 
@@ -101,7 +100,6 @@ struct UsageComplicationView: View {
     }
 
     private var family: WidgetFamily { familyOverride ?? widgetFamily }
-    private var markStyle: ToolMark.Style { renderingMode == .fullColor ? .badge : .template }
 
     var body: some View {
         let selected = entry.selectedLimit
@@ -224,7 +222,7 @@ struct UsageComplicationView: View {
     @ViewBuilder
     private func corner(_ selected: SelectedLimit?) -> some View {
         if let selected {
-            let mark = ToolMark(toolName: selected.tool.displayName, symbolName: selected.tool.symbolName, style: markStyle)
+            let mark = ToolMark(toolName: selected.tool.displayName, symbolName: selected.tool.symbolName)
                 .frame(width: 24, height: 24)
                 .foregroundStyle(.primary)
                 .widgetAccentable()
@@ -266,7 +264,7 @@ struct UsageComplicationView: View {
             size: size,
             isDimmed: entry.selectedLimitIsStale
         ) {
-            ToolMark(toolName: selected.tool.displayName, symbolName: selected.tool.symbolName, style: markStyle)
+            ToolMark(toolName: selected.tool.displayName, symbolName: selected.tool.symbolName)
                 .foregroundStyle(.primary)
         }
         .widgetAccentable()

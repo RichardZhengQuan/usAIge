@@ -239,7 +239,7 @@ struct QuotaRowView: View {
                 severity: primarySeverity
             )
             Button(action: performPrimaryAction) {
-                AIToolIcon(tool: tool, size: 32, circular: true)
+                AIToolIcon(tool: tool, size: 32)
                     .frame(width: 60, height: 60)
                     .contentShape(Circle())
             }
