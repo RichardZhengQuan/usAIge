@@ -728,7 +728,12 @@ private final class DiskPublications: @unchecked Sendable {
     /// A card open beside the rail, and the middle of the card on screen.
     private func openCard(_ pointer: Pointer) throws -> (controller: QuotaDetailPanelController, card: CGPoint, rail: NSPanel) {
         let rail = makeRail()
-        let controller = QuotaDetailPanelController(rail: { rail }, pointerLocation: { pointer.location })
+        // Keep room beside the rail even when the test runner has no display.
+        let controller = QuotaDetailPanelController(
+            rail: { rail },
+            pointerLocation: { pointer.location },
+            visibleFrame: { _ in CGRect(x: 0, y: 0, width: 1280, height: 900) }
+        )
         controller.show(RailQuotaRow(snapshot: snapshot("a")), rowFrame: CGRect(x: 4, y: 10, width: 76, height: 80))
         let window = try #require(controller.panel?.frame)
         return (controller, CGPoint(x: window.midX, y: window.midY), rail)
