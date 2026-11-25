@@ -121,33 +121,31 @@ final class QuotaDetailPanelController {
 
     /// Shows the limit or tool beside its row, in the rail's coordinates.
     func show(_ row: RailQuotaRow, rowFrame: CGRect) {
-        shownRowID = row.id
-        shownQuotaRow = row
-        presentOnHover(content(for: row), rowFrame: rowFrame)
+        presentOnHover(content(for: row), rowID: row.id, rowFrame: rowFrame, quotaRow: row)
     }
 
     /// Shows every tool's current work beside the rail's tile.
     func showLiveWork(rowFrame: CGRect, history: ResourceTrendHistory) {
-        shownRowID = .liveWork
-        shownQuotaRow = nil
-        presentOnHover(.liveWork(liveWork, memory: memory, history: history), rowFrame: rowFrame)
+        presentOnHover(.liveWork(liveWork, memory: memory, history: history), rowID: .liveWork, rowFrame: rowFrame)
     }
 
     func showCPU(rowFrame: CGRect, monitor: SystemCPUMonitor) {
-        shownRowID = .cpu
-        shownQuotaRow = nil
-        presentOnHover(.cpu(monitor), rowFrame: rowFrame)
+        presentOnHover(.cpu(monitor), rowID: .cpu, rowFrame: rowFrame)
     }
 
     /// Shows the disk, and what the Branches window last measured on it,
     /// beside the rail's Storage paperweight.
     func showStorage(rowFrame: CGRect, disk: DiskSpace?, breakdown: StorageBreakdown?, history: ResourceTrendHistory) {
-        shownRowID = .storage
-        shownQuotaRow = nil
-        presentOnHover(.storage(disk, breakdown, history: history), rowFrame: rowFrame)
+        presentOnHover(.storage(disk, breakdown, history: history), rowID: .storage, rowFrame: rowFrame)
     }
 
-    private func presentOnHover(_ content: RailDetailCard.Content, rowFrame: CGRect) {
+    private func presentOnHover(
+        _ content: RailDetailCard.Content, rowID: RailDetailID, rowFrame: CGRect, quotaRow: RailQuotaRow? = nil
+    ) {
+        // Tracking and layout callbacks can arrive after the rail starts sliding away.
+        guard railWindow()?.ignoresMouseEvents != true else { return }
+        shownRowID = rowID
+        shownQuotaRow = quotaRow
         self.rowFrame = rowFrame
         // A row's enter can arrive before the timer sees the pointer leave the
         // card. Clear the old card's pointer state before the next poll.
@@ -157,7 +155,7 @@ final class QuotaDetailPanelController {
         present(content)
         startWatchingPointer()
         // CPU has its own sampler. Opening its card doesn't require a process scan.
-        onVisibilityChanged?(shownRowID != .cpu)
+        onVisibilityChanged?(rowID != .cpu)
     }
 
     /// Keeps the open card current as the rail's rows change.
@@ -204,6 +202,10 @@ final class QuotaDetailPanelController {
     func pointerLeft(rowID: RailDetailID) {
         guard shownRowID == rowID else { return }
         scheduleHide()
+    }
+
+    func dismiss() {
+        if let shownRowID { hide(rowID: shownRowID) }
     }
 
     /// Hides the card if it still belongs to this row. When the pointer moves

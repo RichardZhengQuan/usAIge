@@ -106,7 +106,7 @@
 "Quit usAIge" = "退出 usAIge";
 "Open usAIge" = "打开 usAIge";
 "Show Floating Panel" = "显示浮动面板";
-"Hover to show usage. Click for the usAIge menu." = "将指针移至此处查看用量，点按可打开 usAIge 菜单。";
+"Click for the usAIge menu." = "点按可打开 usAIge 菜单。";
 "Refresh" = "刷新";
 "Branches and Worktrees…" = "分支与工作树…";
 "Memory…" = "内存…";

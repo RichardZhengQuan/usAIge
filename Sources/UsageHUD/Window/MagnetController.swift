@@ -16,9 +16,12 @@ final class MagnetController {
     /// True while something beside the rail needs it to stay out, such as a
     /// card the pointer is on, which would otherwise slide away with it.
     var keepsRevealed: () -> Bool = { false }
+    var onWillHide: (() -> Void)?
 
     private(set) var edge: MagnetEdge?
-    private(set) var isRevealed = true
+    private(set) var isRevealed = true {
+        didSet { panel?.ignoresMouseEvents = !isRevealed }
+    }
     /// A full-height rail runs the display's whole height, and the app picks
     /// its side after a drag, so it never docks by drop distance.
     var isEdgeRail = false
@@ -49,6 +52,7 @@ final class MagnetController {
 
     func attach(to panel: NSPanel) {
         self.panel = panel
+        panel.ignoresMouseEvents = !isRevealed
     }
 
     var isDocked: Bool { edge != nil }
@@ -167,10 +171,11 @@ final class MagnetController {
     /// Until when a rail shown for a Settings change stays out.
     private var previewUntil: Date?
 
-    func reveal() {
-        guard let panel, edge != nil, !isRevealed else { return }
-        isRevealed = true
-        move(panel, to: dockedFrame, animated: true)
+    private func reveal(_ panel: NSPanel) {
+        if !isRevealed {
+            isRevealed = true
+            move(panel, to: dockedFrame, animated: true)
+        }
         scheduleHide()
     }
 
@@ -179,11 +184,7 @@ final class MagnetController {
     func showBriefly(for duration: TimeInterval = 2) {
         guard let panel, edge != nil else { return }
         previewUntil = Date().addingTimeInterval(duration)
-        if !isRevealed {
-            isRevealed = true
-            move(panel, to: dockedFrame, animated: true)
-        }
-        scheduleHide()
+        reveal(panel)
     }
 
     func hide() {
@@ -196,15 +197,21 @@ final class MagnetController {
         }
         previewUntil = nil
         isRevealed = false
+        onWillHide?()
         move(panel, to: MagnetGeometry.hiddenFrame(from: dockedFrame, edge: edge, screenFrame: screen.frame), animated: true)
     }
 
     /// One step of the pointer watch; exposed for tests.
     func handlePointer(at pointer: CGPoint) {
-        guard !isDragging, let edge, panel != nil, let screen = dockedScreen else { return }
+        guard !isDragging, let edge, let panel, let screen = dockedScreen else { return }
         if !isRevealed {
-            if MagnetGeometry.pointerReveals(pointer: pointer, edge: edge, screenFrame: screen.frame) {
-                reveal()
+            if MagnetGeometry.pointerReveals(
+                pointer: pointer,
+                edge: edge,
+                screenFrame: screen.frame,
+                backingScaleFactor: screen.backingScaleFactor
+            ) {
+                reveal(panel)
             }
         } else if MagnetGeometry.pointerIsClear(of: dockedFrame, pointer: pointer), !keepsRevealed() {
             if hideTask == nil { scheduleHide() }

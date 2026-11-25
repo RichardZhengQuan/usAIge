@@ -451,7 +451,7 @@ Open **Settings** at the bottom of the main window’s sidebar, use Command-comm
 - Floating panel text size, opacity (0–100%), and scale (0.5×–1.5×). The panel fits its width to the text.
 - The app language under **Display → Language**. Choose **System Default**, **English**, or **简体中文**.
 - Beside **More**, choose **Something I like** for the Classic interface or **Something new** to return to Modern.
-- Independent menu bar and Dock icon switches. Hover over the menu bar gauge to reveal the panel. Click it for **Open usAIge**, **Show Floating Panel**, **Settings…**, and **Quit usAIge**.
+- Independent menu bar and Dock icon switches. Click the menu bar gauge for **Open usAIge**, **Show Floating Panel**, **Refresh**, **Settings…**, and **Quit usAIge**.
 - Optional automatic launch when you log in to your Mac.
 - Automatic update checks, local new-version notifications, and one-click in-app updates.
 - A native, account-free feedback form that records the message and basic app/system context on the usAIge server.

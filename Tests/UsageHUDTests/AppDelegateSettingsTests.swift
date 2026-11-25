@@ -284,18 +284,19 @@ import Testing
 }
 
 @MainActor
-@Test func menuBarHoverRevealsAndTheNativeMenuOpensTheSelectedDestination() throws {
+@Test func theNativeMenuOpensTheSelectedDestinationOnClick() throws {
     _ = NSApplication.shared
-    var hover: [Bool] = []
     var actions: [String] = []
     var installs = 0
     var removals = 0
     var attachedMenu: NSMenu?
     let button = NSButton()
-    let icon = MenuBarIconController(hoverChanged: { hover.append($0) },
-                                     openWindow: { actions.append("window") }, showPanel: { actions.append("panel") },
-                                     refresh: { actions.append("refresh") },
-                                     openSettings: { actions.append("settings") }) {
+    let icon = MenuBarIconController(
+        openWindow: { actions.append("window") },
+        showPanel: { actions.append("panel") },
+        refresh: { actions.append("refresh") },
+        openSettings: { actions.append("settings") }
+    ) {
         installs += 1
         return MenuBarIconController.Item(button: button, setMenu: { attachedMenu = $0 }, remove: { removals += 1 })
     }
@@ -303,14 +304,12 @@ import Testing
     defer { icon.setVisible(false) }
     icon.setVisible(true)
     #expect(installs == 1)
-    let tracking = try #require(button.trackingAreas.first { $0.owner === icon })
-    #expect(tracking.options.contains([.mouseEnteredAndExited, .activeAlways, .inVisibleRect]))
+    #expect(!button.trackingAreas.contains { $0.owner === icon })
+    #expect(button.toolTip == AppLanguage.text("Click for the usAIge menu."))
     let event = try #require(NSEvent.enterExitEvent(with: .mouseEntered, location: .zero,
         modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil, eventNumber: 0,
         trackingNumber: 0, userData: nil))
     icon.mouseEntered(with: event)
-    icon.mouseEntered(with: event)
-    #expect(hover == [true])
     #expect(actions.isEmpty)
     let menu = try #require(attachedMenu)
     #expect(menu.items.filter { !$0.isSeparatorItem }.map(\.title) == [
@@ -328,15 +327,8 @@ import Testing
         menu.performActionForItem(at: menu.indexOfItem(withTitle: title))
     }
     #expect(actions == ["window", "panel", "refresh", "settings"])
-    icon.mouseExited(with: event)
-    #expect(hover == [true, false])
-    icon.mouseEntered(with: event)
     icon.setVisible(false)
-    icon.mouseEntered(with: event)
     icon.setVisible(false)
     #expect(removals == 1)
     #expect(attachedMenu == nil)
-    #expect(!button.trackingAreas.contains(tracking))
-    #expect(!icon.containsPointer)
-    #expect(hover == [true, false, true, false])
 }
