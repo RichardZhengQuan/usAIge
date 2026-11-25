@@ -1,14 +1,29 @@
 {
-  "version": "0.2.34",
-  "build": 59,
+  "version": "0.2.35",
+  "build": 60,
   "releaseNotes": {
-    "headline": "Recognize your tools at a glance",
-    "summary": "The Mac app uses the selected charcoal-and-ivory circular provider badges.",
+    "headline": "Reopen the floating panel at the screen edge",
+    "summary": "A hidden panel stays tucked away until your pointer reaches the edge where it is docked. This release also adds page shortcuts, previews for the menu bar and Dock icons, and more control over project scans.",
     "highlights": [
       {
-        "title": "Floating panel badges",
-        "detail": "Each badge sits inside its usage ring, with the provider name and reset times below.",
+        "title": "Screen-edge reveal",
+        "detail": "Move the pointer to the left or right edge where the panel is docked to bring it back. Moving across the panel as it slides away lets it finish hiding.",
         "systemImage": "sidebar.right"
+      },
+      {
+        "title": "Jump between pages",
+        "detail": "Use ⌘1 through ⌘9 to switch between Overview, Usage, CPU, Memory, Storage, Clean, Branches, Worktrees, and iPhone & Watch.",
+        "systemImage": "keyboard"
+      },
+      {
+        "title": "Choose which folders to scan",
+        "detail": "In Clean or Storage, select Scan Project to include a protected folder for this session. Storage scans also skip Pictures and photo libraries.",
+        "systemImage": "folder"
+      },
+      {
+        "title": "Preview the app icons",
+        "detail": "Settings shows the menu bar and Dock icons beside their visibility controls.",
+        "systemImage": "menubar.rectangle"
       }
     ]
   }

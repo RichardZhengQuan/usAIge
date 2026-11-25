@@ -197,9 +197,9 @@ The packaged application includes the custom usAIge icon in Finder, the Dock, Sp
 
 ## Install the public alpha
 
-Download `usAIge-0.2.34-alpha.dmg` and its checksum from the website. Open the disk image, then drag `usAIge.app` onto the Applications shortcut.
+Download `usAIge-0.2.35-alpha.dmg` and its checksum from the website. Open the disk image, then drag `usAIge.app` onto the Applications shortcut.
 
-In the 0.2.34 alpha, recover AI tool connections from **Usage**, see larger resource charts, and check reclaimable storage in **Clean**. The floating rail shows each tool’s name and circular graphite-and-ivory badge alongside its usage and resets. Choose **Classic** in Settings to keep the ocean.
+In 0.2.35, move the pointer to the screen edge to reopen a hidden floating panel. Use **⌘1–⌘9** to switch pages, preview the menu bar and Dock icons in **Settings**, and choose which protected project folders to scan in **Clean** or **Storage**.
 
 This alpha is ad-hoc signed and is not notarized because the project does not yet have a Developer ID Application certificate. On first launch:
 
@@ -213,7 +213,7 @@ To build and verify the installer locally:
 
 ```bash
 scripts/package-dmg.sh
-(cd dist && shasum -a 256 -c usAIge-0.2.34-alpha.dmg.sha256)
+(cd dist && shasum -a 256 -c usAIge-0.2.35-alpha.dmg.sha256)
 ```
 
 For headless packaging, reuse the layout from a trusted previous installer:
