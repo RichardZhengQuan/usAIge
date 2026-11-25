@@ -1,29 +1,19 @@
 {
-  "build" : 62,
-  "downloadURL" : "https://pmrichq.com/project/usaige/usAIge-0.2.37-alpha.dmg",
+  "build" : 63,
+  "downloadURL" : "https://pmrichq.com/project/usaige/usAIge-0.2.38-alpha.dmg",
   "minimumSystemVersion" : "11.0",
   "releaseNotes" : {
-    "headline" : "Transparent provider logos and faster access to updates",
+    "headline" : "Check for updates in usAIge Settings",
     "highlights" : [
       {
-        "detail" : "Recognize your tools in the macOS rail, on iPhone and iPad, and in Apple Watch quota rings.",
-        "systemImage" : "circle.lefthalf.filled",
-        "title" : "Transparent provider logos"
-      },
-      {
-        "detail" : "Open the usAIge status menu and choose Check for Updates to see the result in Software Update.",
+        "detail" : "The Software updates row scrolls into view and shows progress, the update result, and any available update.",
         "systemImage" : "arrow.down.circle",
-        "title" : "Check for Updates in the menu bar"
-      },
-      {
-        "detail" : "The Usage card shows the last confirmed Claude reading while usAIge checks for fresh usage.",
-        "systemImage" : "clock.arrow.circlepath",
-        "title" : "Last confirmed Claude quota"
+        "title" : "See the update result in Settings"
       }
     ],
-    "summary" : "Provider logos follow the system appearance, and Software Update opens directly from the menu bar menu."
+    "summary" : "Choose Check for Updates from the macOS menu bar to open usAIge Settings and start a check immediately."
   },
-  "sha256" : "a4fc09dc5dbeccc6d579588848630a0ffb78a19ce72b201a75b338669206fffb",
-  "signature" : "142WAI/2FSYPf7JeSf79FY8tSMAtekIkk9DSALAV9RZZO64JK1Q0zv+Gnj8dzNvHp3QK8zyDPUO9nm+++g8bCw==",
-  "version" : "0.2.37"
+  "sha256" : "080b2c8cb77f90a6b12ff7746dba5ff881521106ffcde7880b1b1a5df06ba132",
+  "signature" : "bzMmGuzcftQo9dCqmuy27+GWnJimGKr91s4KheNaiRWj7CcVzo3iwuxU0gPI+MY076sGJin0eNJnNcEP70JmCQ==",
+  "version" : "0.2.38"
 }

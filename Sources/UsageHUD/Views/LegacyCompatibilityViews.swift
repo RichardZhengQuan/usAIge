@@ -176,28 +176,12 @@ struct LegacyHUDSettingsRootView: View {
     @ObservedObject var updateController: UpdateController
     @ObservedObject var relaySync: RelaySyncController
     @ObservedObject var liveWork: LiveWorkMonitor
-    @ObservedObject var navigation: SettingsNavigation
     @State private var showsThisMac = false
     @State private var feedbackDraft = FeedbackDraft()
     @State private var isSendingFeedback = false
     @State private var feedbackStatusMessage: String?
 
     var body: some View {
-        if navigation.route.last == .softwareUpdates {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
-                    Button(AppLanguage.text("Back")) { navigation.showMainPage() }
-                    softwareUpdateSection
-                }
-                .padding(24)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        } else {
-            settingsContent
-        }
-    }
-
-    private var settingsContent: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 Text("Overview").font(.headline)
@@ -313,6 +297,7 @@ struct LegacyHUDSettingsRootView: View {
                 .font(.caption)
                 .foregroundColor(.secondary)
             Text(AppLanguage.text(updateController.statusText)).font(.caption)
+                .id(SettingsUpdateRowReader.rowID)
             Button(AppLanguage.text("What’s New")) {
                 NSApp.sendAction(
                     #selector(AppDelegate.showWhatsNewWindow(_:)),

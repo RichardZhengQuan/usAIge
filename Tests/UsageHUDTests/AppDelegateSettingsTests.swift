@@ -1,6 +1,7 @@
 import AppKit
 import Carbon
 import Foundation
+import SwiftUI
 import Testing
 @testable import UsageHUD
 
@@ -62,7 +63,7 @@ import Testing
     delegate.settingsSceneOpener = { sceneCount += 1 }
     delegate.settingsNavigation.route = [.aiTools, .remoteToolPairing]
 
-    delegate.showSettings(destination: .softwareUpdates)
+    delegate.showSettings()
 
     if #available(macOS 14.0, *) {
         #expect(pageCount == 1)
@@ -71,12 +72,44 @@ import Testing
         #expect(pageCount == 0)
         #expect(sceneCount == 1)
     }
-    #expect(delegate.settingsNavigation.route == [.softwareUpdates])
-
-    delegate.showSettings()
-
-    #expect(pageCount + sceneCount == 2)
     #expect(delegate.settingsNavigation.route.isEmpty)
+}
+
+@MainActor
+@Test(arguments: [false, true])
+func menuUpdateRequestRevealsTheInlineRowInShortSettingsWindows(alreadyOpen: Bool) async throws {
+    guard #available(macOS 14.0, *) else { return }
+    let domain = "usaige.settings-update.\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: domain))
+    defer { defaults.removePersistentDomain(forName: domain) }
+    let navigation = SettingsNavigation()
+    if !alreadyOpen { navigation.updateRowRequest = UUID() }
+    let settings = HUDSettingsView(
+        settings: HUDSettings(defaults: defaults), snapshots: [], launchAtLogin: inertLaunchAtLogin(),
+        updateController: UpdateController(manifestURLs: []), relaySync: RelaySyncController(defaults: defaults),
+        localToolStatus: LocalToolStatusRegistry(detectInstallations: { [] }), navigation: navigation, refreshUsage: {}
+    ).defaultAppStorage(defaults)
+    let host = NSHostingView(rootView: settings)
+    let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 760, height: 480),
+                          styleMask: [.borderless], backing: .buffered, defer: false)
+    window.contentView = host
+    window.animationBehavior = .none
+    window.orderBack(nil)
+    defer { window.orderOut(nil) }
+    try await Task.sleep(for: .milliseconds(250))
+
+    func scrollView(in view: NSView) -> NSScrollView? {
+        if let scroll = view as? NSScrollView { return scroll }
+        return view.subviews.lazy.compactMap { scrollView(in: $0) }.first
+    }
+    let scroll = try #require(scrollView(in: host))
+    let document = try #require(scroll.documentView)
+    if alreadyOpen {
+        #expect(scroll.documentVisibleRect.maxY < document.bounds.maxY - 80)
+        navigation.updateRowRequest = UUID()
+        try await Task.sleep(for: .milliseconds(250))
+    }
+    #expect(scroll.documentVisibleRect.maxY >= document.bounds.maxY - 2)
 }
 
 @MainActor
@@ -295,13 +328,19 @@ import Testing
     var installs = 0
     var removals = 0
     var attachedMenu: NSMenu?
+    let delegate = AppDelegate()
+    delegate.settingsPageOpener = { actions.append("settings") }
+    delegate.settingsSceneOpener = { actions.append("settings") }
     let button = NSButton()
     let icon = MenuBarIconController(
         openWindow: { actions.append("window") },
         showPanel: { actions.append("panel") },
         refresh: { actions.append("refresh") },
-        openSettings: { actions.append("settings") },
-        checkForUpdates: { actions.append("updates") }
+        openSettings: delegate.showSettings,
+        checkForUpdates: {
+            #expect(delegate.settingsNavigation.route.isEmpty)
+            actions.append("updates")
+        }
     ) {
         installs += 1
         return MenuBarIconController.Item(button: button, setMenu: { attachedMenu = $0 }, remove: { removals += 1 })
@@ -331,10 +370,17 @@ import Testing
     #expect(quit.keyEquivalent == "q")
     let updates = try #require(menu.item(withTitle: "Check for Updates"))
     #expect(updates.keyEquivalent.isEmpty)
-    for title in ["Open usAIge", "Show Floating Panel", "Refresh", "Settings…", "Check for Updates"] {
+    for title in ["Open usAIge", "Show Floating Panel", "Refresh", "Settings…"] {
         menu.performActionForItem(at: menu.indexOfItem(withTitle: title))
     }
-    #expect(actions == ["window", "panel", "refresh", "settings", "updates"])
+    #expect(actions == ["window", "panel", "refresh", "settings"])
+
+    delegate.settingsNavigation.route = [.feedback]
+    actions.removeAll()
+    menu.performActionForItem(at: menu.index(of: updates))
+    #expect(actions == ["settings", "updates"])
+    menu.performActionForItem(at: menu.index(of: updates))
+    #expect(actions == ["settings", "updates", "settings", "updates"])
     icon.setVisible(false)
     icon.setVisible(false)
     #expect(removals == 1)

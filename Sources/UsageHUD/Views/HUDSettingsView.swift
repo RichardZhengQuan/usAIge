@@ -246,7 +246,7 @@ struct HUDSettingsView: View {
     }
 
     private var settingsPage: some View {
-        settingsForm(topPadding: 16) {
+        settingsForm(topPadding: 16, includesUpdateRow: true) {
             Section(localized("General")) {
                 Toggle(
                     localized("Open usAIge at login"),
@@ -372,7 +372,7 @@ struct HUDSettingsView: View {
             Section {
                 pageLink("Send Feedback", destination: .feedback)
 
-                softwareUpdateRow()
+                softwareUpdateRow
 
                 HStack {
                     Link(localized("About usAIge"), destination: Self.websiteURL)
@@ -401,6 +401,7 @@ struct HUDSettingsView: View {
         .task {
             await updateController.checkForUpdates()
         }
+        .modifier(SettingsUpdateRowReader(navigation: navigation))
     }
 
     static func opacityText(_ opacity: Double) -> String {
@@ -411,12 +412,10 @@ struct HUDSettingsView: View {
         String(format: "%.1f\u{00D7}", scale)
     }
 
-    private func softwareUpdateRow(showsTitle: Bool = true) -> some View {
+    private var softwareUpdateRow: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
-                if showsTitle {
-                    Text(localized("Software updates"))
-                }
+                Text(localized("Software updates"))
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 8) {
                         currentVersionLabel
@@ -698,14 +697,6 @@ struct HUDSettingsView: View {
             remoteToolPairingPage
         case .iphoneSync:
             iPhoneSyncPage
-        case .softwareUpdates:
-            pageContainer(title: "Software Update") {
-                settingsForm {
-                    Section {
-                        softwareUpdateRow(showsTitle: false)
-                    }
-                }
-            }
         case .feedback:
             feedbackPage
         }
@@ -904,20 +895,31 @@ struct HUDSettingsView: View {
 
     private func settingsForm<Content: View>(
         topPadding: CGFloat = 0,
+        includesUpdateRow: Bool = false,
         @ViewBuilder content: () -> Content
     ) -> some View {
         // The window sizes itself to this content; the scroll view only
         // matters when the display is too short for the whole page.
         ScrollView {
-            Form {
-                content()
+            VStack(spacing: 0) {
+                Form {
+                    content()
+                }
+                .formStyle(.grouped)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal)
+                .padding(.top, topPadding)
+                .padding(.bottom, 28)
+                .background(measuredHeight)
+
+                // The grouped form owns its rows. Give its enclosing scroll
+                // view a target alongside the final section that contains updates.
+                if includesUpdateRow {
+                    Color.clear.frame(height: 1)
+                        .id(SettingsUpdateRowReader.rowID)
+                        .accessibilityHidden(true)
+                }
             }
-            .formStyle(.grouped)
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal)
-            .padding(.top, topPadding)
-            .padding(.bottom, 28)
-            .background(measuredHeight)
         }
     }
 
@@ -1267,10 +1269,37 @@ struct HUDSettingsView: View {
 
 @MainActor
 final class SettingsNavigation: ObservableObject {
-    @Published var route: [SettingsDestination] = []
+    @Published var route: [SettingsDestination] = [] {
+        didSet { if !route.isEmpty { updateRowRequest = nil } }
+    }
+    @Published var updateRowRequest: UUID?
 
     func showMainPage() {
         route.removeAll()
+        updateRowRequest = nil
+    }
+}
+
+/// Deliver the menu request after the root form has laid out, including when
+/// the click just opened the window.
+struct SettingsUpdateRowReader: ViewModifier {
+    static let rowID = "settings.softwareUpdates"
+    @ObservedObject var navigation: SettingsNavigation
+
+    func body(content: Content) -> some View {
+        ScrollViewReader { scroll in
+            content
+                .onAppear { revealUpdates(using: scroll) }
+                .onChange(of: navigation.updateRowRequest) { _ in revealUpdates(using: scroll) }
+        }
+    }
+
+    private func revealUpdates(using scroll: ScrollViewProxy) {
+        guard let request = navigation.updateRowRequest else { return }
+        DispatchQueue.main.async {
+            guard navigation.updateRowRequest == request else { return }
+            scroll.scrollTo(Self.rowID, anchor: .bottom)
+        }
     }
 }
 
@@ -1278,7 +1307,6 @@ enum SettingsDestination: Hashable {
     case aiTools
     case remoteToolPairing
     case iphoneSync
-    case softwareUpdates
     case feedback
 }
 
