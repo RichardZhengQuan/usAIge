@@ -25,17 +25,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     private var iconSettingsObserver: AnyCancellable?
     private var dockIconTransition: AnyCancellable?
     private lazy var menuBarIcon = MenuBarIconController(
-        hoverChanged: { [weak self] inside in
-            guard let self else { return }
-            if inside {
-                // The native status item owns the click on the current display.
-                // The rail is already ordered on every Space and only needs to slide out.
-                self.magnet.reveal()
-            } else if self.magnet.isRevealed {
-                // Give the pointer time to travel from the menu bar to the rail.
-                self.magnet.showBriefly(for: 0.65)
-            }
-        },
         openWindow: { [weak self] in self?.showMainWindow() },
         showPanel: { [weak self] in self?.showLimits() },
         refresh: { [weak self] in self?.refresh() },
@@ -135,7 +124,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
             relaySync.observe(visible)
         }
         let content: AnyView
-        let pointerIsOnDetail: () -> Bool
         if #available(macOS 14.0, *) {
             let quotaDetail = QuotaDetailPanelController(rail: { [weak self] in self?.panel })
             quotaDetail.onVisibilityChanged = { [weak liveWork] isShown in
@@ -148,7 +136,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
                 }
             quotaDetail.openBranches = { [weak self] front in self?.showBranches(front: front) }
             quotaDetail.openCPU = { [weak self] in self?.presentMainWindow(destination: .thisMac) }
-            pointerIsOnDetail = { [weak quotaDetail] in quotaDetail?.isPointerOnCard ?? false }
+            magnet.keepsRevealed = { [weak quotaDetail] in quotaDetail?.isPointerOnCard ?? false }
+            magnet.onWillHide = { [weak quotaDetail] in quotaDetail?.dismiss() }
             content = AnyView(HUDView(
                 store: store,
                 agentStore: agentStore,
@@ -166,7 +155,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
                 openThisMac: { [weak self] in self?.presentMainWindow(destination: .thisMac) }
             ))
         } else {
-            pointerIsOnDetail = { false }
             content = AnyView(LegacyHUDView(
                 store: store,
                 settings: settings,
@@ -182,9 +170,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         panel.delegate = self
         self.panel = panel
         magnet.attach(to: panel)
-        magnet.keepsRevealed = { [weak self] in
-            self?.menuBarIcon.containsPointer == true || pointerIsOnDetail()
-        }
         magnet.onDockingChanged = { [weak self] edge, frame, screen in
             guard let self else { return }
             self.settings.setPosition(frame.origin, edge: edge, for: Self.displayKey(for: screen))
