@@ -176,12 +176,28 @@ struct LegacyHUDSettingsRootView: View {
     @ObservedObject var updateController: UpdateController
     @ObservedObject var relaySync: RelaySyncController
     @ObservedObject var liveWork: LiveWorkMonitor
+    @ObservedObject var navigation: SettingsNavigation
     @State private var showsThisMac = false
     @State private var feedbackDraft = FeedbackDraft()
     @State private var isSendingFeedback = false
     @State private var feedbackStatusMessage: String?
 
     var body: some View {
+        if navigation.route.last == .softwareUpdates {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    Button(AppLanguage.text("Back")) { navigation.showMainPage() }
+                    softwareUpdateSection
+                }
+                .padding(24)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        } else {
+            settingsContent
+        }
+    }
+
+    private var settingsContent: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 Text("Overview").font(.headline)
@@ -254,22 +270,7 @@ struct LegacyHUDSettingsRootView: View {
                 }
 
                 Divider()
-                Text("Software Update").font(.headline)
-                Text("Current version \(updateController.currentVersionText)")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                Text(updateController.statusText).font(.caption)
-                Button("What’s New") {
-                    NSApp.sendAction(
-                        #selector(AppDelegate.showWhatsNewWindow(_:)),
-                        to: nil,
-                        from: nil
-                    )
-                }
-                Button(updateController.primaryButtonTitle) {
-                    Task { await updateController.performPrimaryAction() }
-                }
-                .disabled(!updateController.canPerformPrimaryAction)
+                softwareUpdateSection
 
                 Divider()
                 Text("Send Feedback").font(.headline)
@@ -302,6 +303,27 @@ struct LegacyHUDSettingsRootView: View {
                 Button("Quit usAIge") { NSApplication.shared.terminate(nil) }
             }
             .padding(24)
+        }
+    }
+
+    private var softwareUpdateSection: some View {
+        Group {
+            Text("Software Update", bundle: AppLanguage.resourceBundle).font(.headline)
+            Text(AppLanguage.format("Current version %@", updateController.currentVersionText))
+                .font(.caption)
+                .foregroundColor(.secondary)
+            Text(AppLanguage.text(updateController.statusText)).font(.caption)
+            Button(AppLanguage.text("What’s New")) {
+                NSApp.sendAction(
+                    #selector(AppDelegate.showWhatsNewWindow(_:)),
+                    to: nil,
+                    from: nil
+                )
+            }
+            Button(AppLanguage.text(updateController.primaryButtonTitle)) {
+                Task { await updateController.performPrimaryAction() }
+            }
+            .disabled(!updateController.canPerformPrimaryAction)
         }
     }
 

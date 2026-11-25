@@ -28,7 +28,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         openWindow: { [weak self] in self?.showMainWindow() },
         showPanel: { [weak self] in self?.showLimits() },
         refresh: { [weak self] in self?.refresh() },
-        openSettings: { [weak self] in self?.showSettings() }
+        openSettings: { [weak self] in self?.showSettings() },
+        checkForUpdates: { [weak self] in self?.checkForUpdatesFromMenu() }
     )
     private var screenObserver: NSObjectProtocol?
     private var whatsNewWindowController: WhatsNewWindowController?
@@ -430,15 +431,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         positionPanel(panel, on: screen)
     }
 
-    func showSettings() {
+    func showSettings(destination: SettingsDestination? = nil) {
         launchAtLogin.refresh()
-        settingsNavigation.showMainPage()
+        settingsNavigation.route = destination.map { [$0] } ?? []
         if #available(macOS 14.0, *) {
             if let settingsPageOpener { settingsPageOpener() }
             else { presentMainWindow(destination: .settings) }
         } else {
             settingsSceneOpener()
         }
+    }
+
+    private func checkForUpdatesFromMenu() {
+        showSettings(destination: .softwareUpdates)
+        Task { await updateController.checkForUpdates() }
     }
 
     func showWhatsNew() {

@@ -62,7 +62,7 @@ import Testing
     delegate.settingsSceneOpener = { sceneCount += 1 }
     delegate.settingsNavigation.route = [.aiTools, .remoteToolPairing]
 
-    delegate.showSettings()
+    delegate.showSettings(destination: .softwareUpdates)
 
     if #available(macOS 14.0, *) {
         #expect(pageCount == 1)
@@ -71,6 +71,11 @@ import Testing
         #expect(pageCount == 0)
         #expect(sceneCount == 1)
     }
+    #expect(delegate.settingsNavigation.route == [.softwareUpdates])
+
+    delegate.showSettings()
+
+    #expect(pageCount + sceneCount == 2)
     #expect(delegate.settingsNavigation.route.isEmpty)
 }
 
@@ -295,7 +300,8 @@ import Testing
         openWindow: { actions.append("window") },
         showPanel: { actions.append("panel") },
         refresh: { actions.append("refresh") },
-        openSettings: { actions.append("settings") }
+        openSettings: { actions.append("settings") },
+        checkForUpdates: { actions.append("updates") }
     ) {
         installs += 1
         return MenuBarIconController.Item(button: button, setMenu: { attachedMenu = $0 }, remove: { removals += 1 })
@@ -313,7 +319,7 @@ import Testing
     #expect(actions.isEmpty)
     let menu = try #require(attachedMenu)
     #expect(menu.items.filter { !$0.isSeparatorItem }.map(\.title) == [
-        "Open usAIge", "Show Floating Panel", "Refresh", "Settings…", "Quit usAIge"
+        "Open usAIge", "Show Floating Panel", "Refresh", "Settings…", "Check for Updates", "Quit usAIge"
     ])
     let refresh = try #require(menu.item(withTitle: "Refresh"))
     #expect(refresh.keyEquivalent == "r")
@@ -323,10 +329,12 @@ import Testing
     #expect(quit.action == #selector(NSApplication.terminate(_:)))
     #expect(quit.target === NSApplication.shared)
     #expect(quit.keyEquivalent == "q")
-    for title in ["Open usAIge", "Show Floating Panel", "Refresh", "Settings…"] {
+    let updates = try #require(menu.item(withTitle: "Check for Updates"))
+    #expect(updates.keyEquivalent.isEmpty)
+    for title in ["Open usAIge", "Show Floating Panel", "Refresh", "Settings…", "Check for Updates"] {
         menu.performActionForItem(at: menu.indexOfItem(withTitle: title))
     }
-    #expect(actions == ["window", "panel", "refresh", "settings"])
+    #expect(actions == ["window", "panel", "refresh", "settings", "updates"])
     icon.setVisible(false)
     icon.setVisible(false)
     #expect(removals == 1)

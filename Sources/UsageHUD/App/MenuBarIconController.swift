@@ -13,6 +13,7 @@ final class MenuBarIconController: NSResponder, NSMenuDelegate {
     private let showPanel: () -> Void
     private let refresh: () -> Void
     private let openSettings: () -> Void
+    private let checkForUpdates: () -> Void
     private let makeItem: @MainActor () -> Item?
 
     init(
@@ -20,12 +21,14 @@ final class MenuBarIconController: NSResponder, NSMenuDelegate {
         showPanel: @escaping () -> Void,
         refresh: @escaping () -> Void,
         openSettings: @escaping () -> Void,
+        checkForUpdates: @escaping () -> Void,
         makeItem: @escaping @MainActor () -> Item? = MenuBarIconController.systemItem
     ) {
         self.openWindow = openWindow
         self.showPanel = showPanel
         self.refresh = refresh
         self.openSettings = openSettings
+        self.checkForUpdates = checkForUpdates
         self.makeItem = makeItem
         super.init()
     }
@@ -72,6 +75,8 @@ final class MenuBarIconController: NSResponder, NSMenuDelegate {
                      keyEquivalent: "r").target = self
         menu.addItem(withTitle: "Settings…", action: #selector(openSettingsWindow),
                      keyEquivalent: ",").target = self
+        menu.addItem(withTitle: "Check for Updates", action: #selector(checkForSoftwareUpdates),
+                     keyEquivalent: "").target = self
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit usAIge", action: #selector(NSApplication.terminate(_:)),
                      keyEquivalent: "q").target = NSApplication.shared
@@ -95,6 +100,7 @@ final class MenuBarIconController: NSResponder, NSMenuDelegate {
     @objc private func showFloatingPanel() { showPanel() }
     @objc private func refreshReadings() { refresh() }
     @objc private func openSettingsWindow() { openSettings() }
+    @objc private func checkForSoftwareUpdates() { checkForUpdates() }
 
     /// A monochrome rendering of the app icon's usage arc, needle and limit.
     static let gaugeImage: NSImage = {
