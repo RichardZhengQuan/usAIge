@@ -1,19 +1,34 @@
 {
-  "build" : 59,
-  "downloadURL" : "https://pmrichq.com/project/usaige/usAIge-0.2.34-alpha.dmg",
+  "build" : 60,
+  "downloadURL" : "https://pmrichq.com/project/usaige/usAIge-0.2.35-alpha.dmg",
   "minimumSystemVersion" : "11.0",
   "releaseNotes" : {
-    "headline" : "Recognize your tools at a glance",
+    "headline" : "Reopen the floating panel at the screen edge",
     "highlights" : [
       {
-        "detail" : "Each badge sits inside its usage ring, with the provider name and reset times below.",
+        "detail" : "Move the pointer to the left or right edge where the panel is docked to bring it back. Moving across the panel as it slides away lets it finish hiding.",
         "systemImage" : "sidebar.right",
-        "title" : "Floating panel badges"
+        "title" : "Screen-edge reveal"
+      },
+      {
+        "detail" : "Use ⌘1 through ⌘9 to switch between Overview, Usage, CPU, Memory, Storage, Clean, Branches, Worktrees, and iPhone & Watch.",
+        "systemImage" : "keyboard",
+        "title" : "Jump between pages"
+      },
+      {
+        "detail" : "In Clean or Storage, select Scan Project to include a protected folder for this session. Storage scans also skip Pictures and photo libraries.",
+        "systemImage" : "folder",
+        "title" : "Choose which folders to scan"
+      },
+      {
+        "detail" : "Settings shows the menu bar and Dock icons beside their visibility controls.",
+        "systemImage" : "menubar.rectangle",
+        "title" : "Preview the app icons"
       }
     ],
-    "summary" : "The Mac app uses the selected charcoal-and-ivory circular provider badges."
+    "summary" : "A hidden panel stays tucked away until your pointer reaches the edge where it is docked. This release also adds page shortcuts, previews for the menu bar and Dock icons, and more control over project scans."
   },
-  "sha256" : "375fd9f501f573081372042a34787c5fb26cb3cdc19fadb35d17daad0ef3b847",
-  "signature" : "hHvpwuugAltaLeOhX8UjWpxviHHG0FfnF1LOnn7cu6j5sd+C5V0ByCZsUwVHjdYtMjSY84krBj0FDm7uZFfpBg==",
-  "version" : "0.2.34"
+  "sha256" : "cee789915d148fd503c906ba9b4af57b631232213cbac3d11b9b23fc1bc79142",
+  "signature" : "hq7DvRZs3frYHkMf7Rf7UocX0igNf4rQuPbvQYGzBXJJXjD8TICS7vg/N/Qf2n9ozEyxT4XguYDKRtTBENmVAQ==",
+  "version" : "0.2.35"
 }
