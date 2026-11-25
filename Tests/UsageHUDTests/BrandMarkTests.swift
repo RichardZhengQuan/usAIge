@@ -4,7 +4,7 @@ import SwiftUI
 import Testing
 @testable import UsageHUD
 
-@Test func bundledProviderArtworkKeepsTheCircularAlpha() throws {
+@Test func bundledProviderLogosHaveTransparentBackgrounds() throws {
     let repoRoot = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     let marks = repoRoot.appendingPathComponent("Sources/UsageHUD/Resources/ToolMarks")
@@ -17,14 +17,20 @@ import Testing
         let fileName = try #require(BundledToolMark.fileName(for: id))
         #expect(fileNames.insert(fileName).inserted)
         let url = try #require(BundledToolMark.url(for: id, environment: environment))
-        let image = try #require(NSImage(contentsOf: url))
-        #expect(!image.isTemplate)
         let data = try Data(contentsOf: url)
         let bitmap = try #require(NSBitmapImageRep(data: data))
         #expect(bitmap.pixelsWide == 256 && bitmap.pixelsHigh == 256)
         #expect(bitmap.hasAlpha)
-        #expect(bitmap.colorAt(x: 0, y: 0)?.alphaComponent == 0)
-        #expect(bitmap.colorAt(x: 128, y: 128)?.alphaComponent == 1)
+        #expect(bitmap.colorAt(x: 128, y: 25)?.alphaComponent == 0)
+        #expect(bitmap.colorAt(x: 25, y: 128)?.alphaComponent == 0)
+        let samples = stride(from: 8, to: 256, by: 16).flatMap { y in
+            stride(from: 8, to: 256, by: 16).compactMap { x in
+                bitmap.colorAt(x: x, y: y)?.alphaComponent
+            }
+        }
+        let covered = samples.filter { $0 > 0.5 }.count
+        #expect(covered > 5)
+        #expect(covered < samples.count / 2)
     }
     #expect(BundledToolMark.fileName(for: AIToolID(rawValue: "remote-tool")) == nil)
     #expect(BundledToolMark.url(for: .claude, environment: [:], bundle: Bundle(for: LocalToolTestAnchor.self)) == nil)
@@ -33,9 +39,9 @@ import Testing
 private final class LocalToolTestAnchor {}
 
 @MainActor
-@Test func circularProviderBadgeFollowsAppearance() throws {
+@Test func providerLogoAdaptsToAppearanceOverTheSameBackground() throws {
     let tool = AIToolDescriptor.descriptor(for: .chatGPT)
-    let host = NSHostingView(rootView: AIToolIcon(tool: tool, size: 64, circular: true))
+    let host = NSHostingView(rootView: AIToolIcon(tool: tool, size: 64).background(Color(white: 0.5)))
     let bounds = NSRect(x: 0, y: 0, width: 64, height: 64)
     let window = NSWindow(contentRect: bounds, styleMask: [.borderless], backing: .buffered, defer: false)
     window.animationBehavior = .none
@@ -49,12 +55,19 @@ private final class LocalToolTestAnchor {}
         host.layoutSubtreeIfNeeded()
         let bitmap = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
         host.cacheDisplay(in: host.bounds, to: bitmap)
-        let plateColor = bitmap.colorAt(x: bitmap.pixelsWide / 2, y: bitmap.pixelsHigh / 10)
-        let plate = try #require(plateColor?.usingColorSpace(.sRGB))
+        let background = try #require(
+            bitmap.colorAt(x: bitmap.pixelsWide / 2, y: bitmap.pixelsHigh / 10)?.usingColorSpace(.sRGB)
+        )
+        #expect((0.4...0.6).contains(background.redComponent))
+        let samples = stride(from: 0, to: bitmap.pixelsHigh, by: 4).flatMap { y in
+            stride(from: 0, to: bitmap.pixelsWide, by: 4).compactMap { x in
+                bitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB)?.redComponent
+            }
+        }
         if appearance == .aqua {
-            #expect(plate.redComponent > 0.7)
+            #expect(samples.contains { $0 < 0.25 })
         } else {
-            #expect(plate.redComponent < 0.3)
+            #expect(samples.contains { $0 > 0.75 })
         }
     }
 }
@@ -67,19 +80,19 @@ func rendersToolGlyphsToPNG() throws {
     guard #available(macOS 13.0, *) else { return }
     let directory = URL(fileURLWithPath: ProcessInfo.processInfo.environment["USAIGE_RENDER_ICONS"]!)
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-    let variants: [(name: String, size: CGFloat, circular: Bool, scheme: ColorScheme)] = [
-        ("tile", 64, false, .light),
-        ("circle-light", 64, true, .light),
-        ("circle-dark", 64, true, .dark),
-        ("rail-light", 32, true, .light),
-        ("rail-dark", 32, true, .dark),
+    let variants: [(name: String, size: CGFloat, scheme: ColorScheme)] = [
+        ("logo-light", 64, .light),
+        ("logo-dark", 64, .dark),
+        ("rail-light", 32, .light),
+        ("rail-dark", 32, .dark),
     ]
     for id in AIToolID.builtInIDs {
         if BundledToolMark.url(for: id) != nil {
-            _ = try #require(BundledToolMark.image(for: id, isLight: true))
+            let image = try #require(BundledToolMark.image(for: id))
+            #expect(image.isTemplate)
         }
-        for (variant, size, circular, scheme) in variants {
-            let view = AIToolIcon(tool: .descriptor(for: id), size: size, circular: circular)
+        for (variant, size, scheme) in variants {
+            let view = AIToolIcon(tool: .descriptor(for: id), size: size)
                 .padding(size / 8)
                 .background(scheme == .light ? Color.white : Color.black)
                 .environment(\.colorScheme, scheme)

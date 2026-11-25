@@ -61,8 +61,6 @@ enum ToolMarkKind: Equatable, Sendable {
         }
     }
 
-    var badgeAssetName: String? { assetName.map { "\($0)Badge" } }
-
     // Balance the artwork's built-in margins and visual weight within the same frame.
     fileprivate var assetScale: CGFloat {
         switch self {
@@ -85,56 +83,25 @@ enum ToolMarkKind: Equatable, Sendable {
     }
 }
 
-/// Provider artwork for the app and for system-tinted widget surfaces.
+/// A transparent provider logo that takes the foreground color of its surface.
 struct ToolMark: View {
-    enum Style {
-        case badge
-        case template
-    }
-
     let kind: ToolMarkKind
     /// The symbol to use when the vendor mark can't be drawn here.
-    var fallbackSymbol: String?
-    let style: Style
+    let fallbackSymbol: String?
 
-    init(kind: ToolMarkKind, fallbackSymbol: String? = nil, style: Style = .template) {
-        self.kind = kind
-        self.fallbackSymbol = fallbackSymbol
-        self.style = style
-    }
-
-    init(toolName: String, symbolName: String?, style: Style = .template) {
-        self.init(kind: ToolMarkKind(toolName: toolName, symbolName: symbolName), fallbackSymbol: symbolName, style: style)
+    init(toolName: String, symbolName: String?) {
+        kind = ToolMarkKind(toolName: toolName, symbolName: symbolName)
+        fallbackSymbol = symbolName
     }
 
     var body: some View {
-        Group {
-            switch style {
-            case .badge: badge
-            case .template: templateMark
-            }
-        }
-        .aspectRatio(1, contentMode: .fit)
-        .accessibilityHidden(true)
+        logo
+            .aspectRatio(1, contentMode: .fit)
+            .accessibilityHidden(true)
     }
 
     @ViewBuilder
-    private var badge: some View {
-        if let name = kind.badgeAssetName, UIImage(named: name) != nil {
-            Image(name)
-                .resizable()
-                .renderingMode(.original)
-                .interpolation(.high)
-                .scaledToFit()
-        } else {
-            templateMark
-                .scaleEffect(0.62)
-                .background(Color.primary.opacity(0.07), in: Circle())
-        }
-    }
-
-    @ViewBuilder
-    private var templateMark: some View {
+    private var logo: some View {
         if let name = kind.assetName, UIImage(named: name) != nil {
             Image(name)
                 .resizable()
@@ -155,17 +122,5 @@ struct ToolMark: View {
             .scaledToFit()
             .fontWeight(.semibold)
             .padding(2)
-    }
-}
-
-/// The circular badge at the head of each iPhone quota card.
-struct ToolMarkTile: View {
-    let kind: ToolMarkKind
-    var fallbackSymbol: String?
-    var size: CGFloat = 30
-
-    var body: some View {
-        ToolMark(kind: kind, fallbackSymbol: fallbackSymbol, style: .badge)
-            .frame(width: size, height: size)
     }
 }

@@ -273,54 +273,26 @@ enum AIToolLauncher {
 }
 
 struct AIToolIcon: View {
-    @Environment(\.colorScheme) private var colorScheme
     let tool: AIToolDescriptor
     var size: CGFloat = 24
-    var circular = false
 
     var body: some View {
         Group {
-            if let image = BundledToolMark.image(for: tool.id, isLight: colorScheme == .light) {
+            if let image = BundledToolMark.image(for: tool.id) {
                 Image(nsImage: image)
                     .resizable()
-                    .renderingMode(.original)
+                    .renderingMode(.template)
                     .interpolation(.high)
                     .scaledToFit()
-            } else if circular {
-                badge(in: Circle())
             } else {
-                badge(in: RoundedRectangle(cornerRadius: size * 0.24, style: .continuous))
+                Image(systemName: tool.systemImage)
+                    .resizable()
+                    .scaledToFit()
+                    .padding(size * 0.16)
             }
         }
+        .foregroundColor(.primary)
         .frame(width: size, height: size)
         .accessibilityHidden(true)
-    }
-
-    // Match the graphite and porcelain gradients in Design/AppIcon.svg.
-    private func badge<Plate: InsettableShape>(in plate: Plate) -> some View {
-        let graphite = LinearGradient(stops: [
-            .init(color: Color(railHex: 0x303137), location: 0),
-            .init(color: Color(railHex: 0x1C1D22), location: 0.49),
-            .init(color: Color(railHex: 0x0E0F12), location: 1),
-        ], startPoint: UnitPoint(x: 0.117, y: 0.039), endPoint: UnitPoint(x: 0.828, y: 0.996))
-        let porcelain = LinearGradient(stops: [
-            .init(color: .white, location: 0),
-            .init(color: Color(railHex: 0xF5F4EF), location: 0.47),
-            .init(color: Color(railHex: 0xD9D9D5), location: 1),
-        ], startPoint: UnitPoint(x: 0.406, y: 0.172), endPoint: UnitPoint(x: 0.605, y: 0.820))
-
-        let isLight = colorScheme == .light
-        return plate.fill(isLight ? porcelain : graphite)
-            .overlay(plate.strokeBorder((isLight ? Color.black : .white).opacity(0.16), lineWidth: 0.6))
-            .overlay((isLight ? graphite : porcelain).mask(fallbackSymbol))
-    }
-
-    private var fallbackSymbol: some View {
-        Image(systemName: tool.systemImage)
-            .resizable()
-            .scaledToFit()
-            .padding(size * 0.16)
-            .foregroundColor(.white)
-            .frame(width: size, height: size)
     }
 }
