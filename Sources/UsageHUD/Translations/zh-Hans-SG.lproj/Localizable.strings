@@ -265,6 +265,7 @@
 "Change iPhone…" = "更换 iPhone…";
 "Clear choice" = "清除选择";
 "Last seen %@" = "上次连接于 %@";
+"Last reported %@" = "上次报告于 %@";
 "Last sent %@" = "上次发送于 %@";
 "Revoke" = "撤销";
 "Revoke %@" = "撤销 %@";

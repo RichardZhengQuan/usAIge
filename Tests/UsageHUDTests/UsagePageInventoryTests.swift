@@ -49,22 +49,46 @@ import Testing
     let session = inventoryReading(.claude, id: "claude-session")
     var snapshots = [session, weekly, inventoryReading(.grok), inventoryReading(.chatGPT),
                      inventoryReading(AIToolID(rawValue: "paired-tool"))]
-    func sections() -> (withReadings: [ModernToolEntry], notConnected: [ModernToolEntry]) {
+    func sections() -> (monitored: [ModernToolEntry], notConnected: [ModernToolEntry]) {
         ModernToolList.installedSections(installed: [.cursor, .copilot, .grok, .claude], snapshots: snapshots,
                                          settings: settings, editing: false,
                                          status: { $0 == .cursor ? .credentialExpired : .optInRequired })
     }
     let first = sections()
-    #expect(first.withReadings.map(\.id) == [.grok, .claude])
-    #expect(first.withReadings.last?.limits == [weekly, session])
+    #expect(first.monitored.map(\.id) == [.grok, .claude])
+    #expect(first.monitored.last?.limits == [weekly, session])
     #expect(first.notConnected.map(\.id) == [.cursor, .copilot])
     #expect(first.notConnected.first?.status?.isProblem == true)
     #expect(first.notConnected.last?.status?.text.contains("Off") == true)
 
     snapshots.append(inventoryReading(.cursor))
     let signedIn = sections()
-    #expect(signedIn.withReadings.map(\.id) == [.grok, .cursor, .claude])
+    #expect(signedIn.monitored.map(\.id) == [.grok, .cursor, .claude])
     #expect(signedIn.notConnected.map(\.id) == [.copilot])
+}
+
+@MainActor @Test func claudeWaitingAndLastReportStayWithMonitoredTools() throws {
+    let suite = "usage.lastReport.\(UUID())"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let settings = HUDSettings(defaults: defaults)
+    let last = inventoryReading(.claude)
+    for status in [LocalToolStatus.waitingForClaudeUsage, .lastReportedClaudeUsage(last)] {
+        let sections = ModernToolList.installedSections(installed: [.claude], snapshots: [], settings: settings,
+                                                       editing: false, status: { _ in status })
+        #expect(sections.notConnected.isEmpty)
+        let card = try #require(sections.monitored.first)
+        let subtitle = card.subtitle(for: card.limits, locale: Locale(identifier: "en_US"))
+        if status == .waitingForClaudeUsage {
+            #expect(card.limits.isEmpty)
+            #expect(subtitle == "Waiting for a quota reading")
+        } else {
+            #expect(card.limits == [last])
+            let time = last.updatedAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened)
+                .locale(Locale(identifier: "en_US")))
+            #expect(subtitle == "Last reported " + time)
+        }
+    }
 }
 
 @MainActor @Test func usageEditIncludesHiddenInstalledToolsInTheirOriginalSection() throws {
@@ -77,15 +101,15 @@ import Testing
     let claude = inventoryReading(.claude)
     settings.hiddenBucketIDs = [claude.id]
     let snapshots = [inventoryReading(.grok), claude, inventoryReading(.gemini)]
-    func sections(editing: Bool) -> (withReadings: [ModernToolEntry], notConnected: [ModernToolEntry]) {
+    func sections(editing: Bool) -> (monitored: [ModernToolEntry], notConnected: [ModernToolEntry]) {
         ModernToolList.installedSections(installed: [.grok, .chatGPT, .cursor, .claude], snapshots: snapshots,
                                          settings: settings, editing: editing, status: { _ in .notInstalled })
     }
     let normal = sections(editing: false)
-    #expect(normal.withReadings.map(\.id) == [.claude])
+    #expect(normal.monitored.map(\.id) == [.claude])
     #expect(normal.notConnected.map(\.id) == [.chatGPT])
     let editor = sections(editing: true)
-    #expect(editor.withReadings.map(\.id) == [.grok, .claude])
+    #expect(editor.monitored.map(\.id) == [.grok, .claude])
     #expect(editor.notConnected.map(\.id) == [.chatGPT, .cursor])
     #expect(editor.notConnected.last?.status?.text.contains("Not connected") == true)
 }

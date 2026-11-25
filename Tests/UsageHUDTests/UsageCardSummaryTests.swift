@@ -10,6 +10,7 @@ import Testing
         let claude = URL(fileURLWithPath: "/Applications/Claude.app")
         let cursor = URL(fileURLWithPath: "/Applications/Cursor.app")
         #expect(UsageConnectionAction.action(for: .claude, status: .waitingForClaudeUsage, installedApp: claude) == .openApp(claude))
+        #expect(UsageConnectionAction.action(for: .claude, status: .waitingForClaudeUsage, installedApp: claude, appIsRunning: true) == nil)
         #expect(UsageConnectionAction.action(for: .cursor, status: .credentialExpired, installedApp: cursor) == .openApp(cursor))
         #expect(UsageConnectionAction.action(for: .claude, status: .waitingForClaudeUsage, installedApp: nil) == nil)
         #expect(UsageConnectionAction.action(for: .cursor, status: .credentialExpired, installedApp: nil)

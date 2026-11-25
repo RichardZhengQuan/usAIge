@@ -22,6 +22,16 @@ struct ClaudeAppUsageSample: Equatable, Sendable {
     enum Origin: Sendable { case desktop, bridge }
 }
 
+extension ClaudeAppUsageSample {
+    init(response: ClaudeDesktopCachedUsage, organizationID: String, origin: Origin) {
+        let percentages = ClaudeAppUsageHistory.percentages(from: response.payload)
+        let resets = ClaudeAppUsageHistory.resetTimes(from: response.payload)
+        self.init(recordedAt: response.recordedAt, sessionPercent: percentages.session,
+                  weeklyPercent: percentages.weekly, organizationID: organizationID,
+                  cachedUsage: response, origin: origin, sessionResetAt: resets.session, weeklyResetAt: resets.weekly)
+    }
+}
+
 protocol ClaudeAppUsageSource: Sendable {
     /// The newest reading, or `nil` when the Claude app has recorded none.
     func latestSample() -> ClaudeAppUsageSample?
@@ -36,8 +46,7 @@ protocol ClaudeAppUsageSource: Sendable {
 struct ClaudeAppUsageHistory: ClaudeAppUsageSource {
     private let fileURL: URL
     private let readCachedUsage: @Sendable (String, Date) -> ClaudeDesktopCachedUsage?
-    /// The newest response from earlier in the week, read only for the
-    /// reset times of windows still running.
+    /// An older verified response can identify a window that is still open.
     private let readEarlierUsage: @Sendable (String, Date) -> ClaudeDesktopCachedUsage?
     /// The newest response that lists Claude's free resets.
     private let readResetCredits: @Sendable (String, Date) -> ClaudeDesktopCachedUsage?
@@ -56,8 +65,8 @@ struct ClaudeAppUsageHistory: ClaudeAppUsageSource {
             .appendingPathComponent("Claude")
             .appendingPathComponent("plan-usage-history.json")
         let cache = ClaudeDesktopUsageCache(homeDirectory: homeDirectory)
-        let earlier = ClaudeDesktopUsageCache(homeDirectory: homeDirectory, acceptedAge: ClaudeDesktopUsageCache.resetLookback)
-        let credits = ClaudeDesktopUsageCache(homeDirectory: homeDirectory, acceptedAge: ClaudeDesktopUsageCache.resetLookback,
+        let earlier = ClaudeDesktopUsageCache(homeDirectory: homeDirectory, acceptedAge: ClaudeDesktopUsageCache.windowLookback)
+        let credits = ClaudeDesktopUsageCache(homeDirectory: homeDirectory, acceptedAge: ClaudeDesktopUsageCache.windowLookback,
                                               requiresResetCredits: true)
         self.readCachedUsage = readCachedUsage ?? { cache.latestUsage(organizationID: $0, now: $1) }
         // A test that supplies its own cache reads nothing else from disk.
@@ -113,35 +122,24 @@ struct ClaudeAppUsageHistory: ClaudeAppUsageSource {
         guard sample.recordedAt <= date else { return nil }
         // History identifies the most recently observed organization. Its
         // percentages can be stale even while Claude writes a new response.
-        // Freshness is required of the response we display, not that older
-        // observation; a future history record still cannot select a cache.
+        // Use the response's own observation time for both live and dated readings.
         guard let organizationID = sample.organizationID else { return sample }
-        let cached = readCachedUsage(organizationID, date)
-        guard let usage = cached,
-              (0...ClaudeDesktopUsageCache.maximumAge).contains(date.timeIntervalSince(usage.recordedAt))
-        else {
-            // Too old to show, but its reset times still hold for any
-            // window that hasn't reset since.
-            let earlier = cached.flatMap { $0.recordedAt <= date ? $0 : nil } ?? readEarlierUsage(organizationID, date)
-            return Self.carryingResets(from: earlier, into: sample, now: date)
+        let cached = readCachedUsage(organizationID, date).flatMap { $0.recordedAt <= date ? $0 : nil }
+        guard let usage = cached ?? readEarlierUsage(organizationID, date),
+              (0...ClaudeDesktopUsageCache.windowLookback).contains(date.timeIntervalSince(usage.recordedAt))
+        else { return sample }
+        if usage.recordedAt >= sample.recordedAt {
+            return ClaudeAppUsageSample(response: usage, organizationID: organizationID, origin: .desktop)
         }
+        // Newer history owns the percentages. It can borrow a confirmed reset,
+        // or the full recent response when the two observations agree.
+        sample = Self.carryingResets(from: usage, into: sample, now: date)
         let percents = Self.percentages(from: usage.payload)
-        if usage.recordedAt < sample.recordedAt {
-            // A later history observation must agree with an older response
-            // before that response is shown. When it has moved on, only the
-            // reset times of windows still running carry over.
-            guard sample.sessionPercent.map({ $0 == percents.session }) ?? true,
-                  sample.weeklyPercent.map({ $0 == percents.weekly }) ?? true
-            else { return Self.carryingResets(from: usage, into: sample, now: date) }
-        } else {
-            sample = ClaudeAppUsageSample(
-                recordedAt: usage.recordedAt,
-                sessionPercent: percents.session,
-                weeklyPercent: percents.weekly,
-                organizationID: organizationID
-            )
+        if date.timeIntervalSince(usage.recordedAt) <= ClaudeDesktopUsageCache.maximumAge,
+           sample.sessionPercent.map({ $0 == percents.session }) ?? true,
+           sample.weeklyPercent.map({ $0 == percents.weekly }) ?? true {
+            sample.cachedUsage = usage
         }
-        sample.cachedUsage = usage
         return sample
     }
 
@@ -214,7 +212,7 @@ struct ClaudeAppUsageHistory: ClaudeAppUsageSource {
                 LocalToolDates.parse(payload["seven_day"]?["resets_at"]?.stringValue))
     }
 
-    private static func percentages(from payload: JSONValue) -> (session: Double?, weekly: Double?) {
+    fileprivate static func percentages(from payload: JSONValue) -> (session: Double?, weekly: Double?) {
         if let limits = payload["limits"]?.arrayValue, !limits.isEmpty {
             return (
                 limits.first(where: { $0["kind"]?.stringValue == "session" })?["percent"]?.lenientNumber,
