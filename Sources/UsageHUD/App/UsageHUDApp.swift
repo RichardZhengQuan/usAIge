@@ -28,9 +28,9 @@ struct UsAIgeApp: App {
                         launchAtLogin: appDelegate.launchAtLogin,
                         updateController: appDelegate.updateController,
                         relaySync: appDelegate.relaySync,
-                        liveWork: appDelegate.liveWork,
-                        navigation: appDelegate.settingsNavigation
+                        liveWork: appDelegate.liveWork
                     )
+                    .modifier(SettingsUpdateRowReader(navigation: appDelegate.settingsNavigation))
                     .frame(width: 520, height: 580)
                 }
             }

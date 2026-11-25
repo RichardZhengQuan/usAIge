@@ -100,7 +100,10 @@ final class MenuBarIconController: NSResponder, NSMenuDelegate {
     @objc private func showFloatingPanel() { showPanel() }
     @objc private func refreshReadings() { refresh() }
     @objc private func openSettingsWindow() { openSettings() }
-    @objc private func checkForSoftwareUpdates() { checkForUpdates() }
+    @objc private func checkForSoftwareUpdates() {
+        openSettings()
+        checkForUpdates()
+    }
 
     /// A monochrome rendering of the app icon's usage arc, needle and limit.
     static let gaugeImage: NSImage = {

@@ -199,7 +199,7 @@ The packaged application includes the custom usAIge icon in Finder, the Dock, Sp
 
 Download `usAIge-0.2.37-alpha.dmg` and its checksum from the website. Open the disk image, then drag `usAIge.app` onto the Applications shortcut.
 
-In 0.2.37, provider logos have transparent backgrounds and follow the system appearance. Use Check for Updates in the menu bar menu to see the result in Software Update. Use **⌘1–⌘9** to switch pages.
+In 0.2.37, provider logos have transparent backgrounds and follow the system appearance. Choose **Check for Updates** from the menu bar menu to open Settings and check immediately. The result appears in the **Software updates** row. Use **⌘1–⌘9** to switch pages.
 
 This alpha is ad-hoc signed and is not notarized because the project does not yet have a Developer ID Application certificate. On first launch:
 
