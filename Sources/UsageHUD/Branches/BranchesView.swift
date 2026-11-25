@@ -30,6 +30,7 @@ final class BranchesPageState: ObservableObject {
 /// and protections as the repository board.
 @available(macOS 14.0, *)
 struct BranchesRootView: View {
+    private static let projectScrollSpace = "workProjectList"
     @ObservedObject var store: BranchesStore
     var mode: BranchesPageMode
     var liveWork: LiveWorkMonitor?
@@ -184,16 +185,22 @@ struct BranchesRootView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Divider()
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 16) {
+                    Group {
                         if workKind != nil {
-                            projectList(shown, unscannedProjects: matching.unscannedProjects, now: now)
+                            LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
+                                projectList(shown, unscannedProjects: matching.unscannedProjects, now: now)
+                            }
+                            .padding(.vertical, 8)
                         } else {
-                            worktreeList(shown, now: now)
+                            LazyVStack(alignment: .leading, spacing: 16) {
+                                worktreeList(shown, now: now)
+                            }
+                            .padding(.vertical, 16)
                         }
                     }
                     .padding(.horizontal, 20)
-                    .padding(.vertical, 16)
                 }
+                .coordinateSpace(name: Self.projectScrollSpace)
             } else if mode == .worktrees {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 16) {
@@ -879,14 +886,21 @@ struct BranchesRootView: View {
         let groups = projectGroups(board, now: now)
         let showsUnscanned = page.workStatus == .all && !unscannedProjects.isEmpty
         if showsUnscanned, !store.snapshot.gitIsMissing {
-            DisclosureGroup {
-                rowsGroup {
-                    ForEach(unscannedProjects, id: \.self) { folder in
-                        UnscannedProjectRow(folder: folder, store: store, openClean: openCleanForProjectScan)
+            let key = "unscanned-projects"
+            let isExpanded = expanded.contains(key)
+            Section {
+                if isExpanded {
+                    rowsGroup {
+                        ForEach(unscannedProjects, id: \.self) { folder in
+                            UnscannedProjectRow(folder: folder, store: store, openClean: openCleanForProjectScan)
+                        }
                     }
+                    .padding(.bottom, 8)
                 }
-            } label: {
-                Text("Unscanned projects", bundle: AppLanguage.resourceBundle).font(.headline)
+            } header: {
+                projectHeader(isExpanded: isExpanded, action: { toggle(key) }) {
+                    Text("Unscanned projects", bundle: AppLanguage.resourceBundle).font(.headline)
+                }
             }
         }
         if store.snapshot.gitIsMissing {
@@ -916,39 +930,53 @@ struct BranchesRootView: View {
         ForEach(groups) { group in
             let key = "project-folded|" + group.id
             let folded = expanded.contains(key)
-            VStack(alignment: .leading, spacing: 7) {
-                Button { toggle(key) } label: {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(.secondary)
-                            .rotationEffect(.degrees(folded ? 0 : 90))
-                            .frame(width: 12)
-                        Text(group.name).font(.headline)
-                        Text("\(group.rows.count)").font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
-                        Spacer(minLength: 8)
-                        if group.bytes > 0 {
-                            Text(BoardText.bytes(group.bytes)).font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
-                        }
-                    }
-                    .padding(.horizontal, 4)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("\(group.name), \(group.rows.count) items")
-                .accessibilityValue(folded ? "Folded" : "Unfolded")
-                .accessibilityAddTraits(.isHeader)
+            Section {
                 if !folded {
                     rowsGroup {
                         ForEach(group.rows) { row in projectRow(row, now: now) }
                     }
                     .environment(\.rowShowsProject, false)
+                    .padding(.bottom, 8)
                 }
+            } header: {
+                projectHeader(isExpanded: !folded, action: { toggle(key) }) {
+                    Text(group.name).font(.headline)
+                    Text("\(group.rows.count)").font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+                    Spacer(minLength: 8)
+                    let bytes = group.bytes
+                    if bytes > 0 {
+                        Text(BoardText.bytes(bytes)).font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+                    }
+                }
+                .accessibilityLabel("\(group.name), \(group.rows.count) items")
             }
         }
         if board.stillChecking > 0 {
             Text("Still checking \(board.stillChecking) more…").font(.caption).foregroundStyle(.secondary)
         }
+    }
+
+    private func projectHeader<Label: View>(isExpanded: Bool, action: @escaping () -> Void,
+                                            @ViewBuilder label: () -> Label) -> some View {
+        Button(action: action) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(.secondary)
+                    .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                    .frame(width: 12)
+                    .accessibilityHidden(true)
+                label()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 4)
+            .padding(.vertical, 7)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(Text(isExpanded ? "Expanded" : "Collapsed", bundle: AppLanguage.resourceBundle))
+        .accessibilityAddTraits(.isHeader)
+        .background { PinnedHeaderBackground(space: Self.projectScrollSpace).padding(.horizontal, -20) }
     }
 
     private func chooseFolder() {
