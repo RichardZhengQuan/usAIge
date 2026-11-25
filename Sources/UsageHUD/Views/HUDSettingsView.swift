@@ -449,7 +449,7 @@ struct HUDSettingsView: View {
         HStack(spacing: 6) {
             if isUpdateBusy {
                 ProgressView()
-                    .controlSize(.small)
+                    .controlSize(.mini)
                     .accessibilityHidden(true)
             }
             Text(localized(updateController.statusText))

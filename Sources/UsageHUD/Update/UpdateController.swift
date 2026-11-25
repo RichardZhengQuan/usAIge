@@ -171,13 +171,12 @@ enum UpdateStatus: Equatable {
             AppLanguage.format("Update to %@", manifest.version)
         case .installationFailed:
             "Retry update"
-        case .checking:
-            "Checking…"
         case .downloading:
             "Downloading…"
         case .preparing:
             "Installing…"
-        default:
+        case .idle, .checking, .upToDate, .failed, .unavailableInDevelopment:
+            // The status text shows checking progress while the button keeps its size.
             "Check for Updates"
         }
     }
