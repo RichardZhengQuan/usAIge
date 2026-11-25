@@ -1,34 +1,29 @@
 {
-  "build" : 60,
-  "downloadURL" : "https://pmrichq.com/project/usaige/usAIge-0.2.35-alpha.dmg",
+  "build" : 61,
+  "downloadURL" : "https://pmrichq.com/project/usaige/usAIge-0.2.36-alpha.dmg",
   "minimumSystemVersion" : "11.0",
   "releaseNotes" : {
-    "headline" : "Reopen the floating panel at the screen edge",
+    "headline" : "Provider badges for Light and Dark",
     "highlights" : [
       {
-        "detail" : "Move the pointer to the left or right edge where the panel is docked to bring it back. Moving across the panel as it slides away lets it finish hiding.",
-        "systemImage" : "sidebar.right",
-        "title" : "Screen-edge reveal"
+        "detail" : "macOS and iPhone follow the system appearance. Apple Watch uses the graphite badge set in its quota rings.",
+        "systemImage" : "circle.lefthalf.filled",
+        "title" : "Appearance-aware provider badges"
       },
       {
-        "detail" : "Use ⌘1 through ⌘9 to switch between Overview, Usage, CPU, Memory, Storage, Clean, Branches, Worktrees, and iPhone & Watch.",
-        "systemImage" : "keyboard",
-        "title" : "Jump between pages"
-      },
-      {
-        "detail" : "In Clean or Storage, select Scan Project to include a protected folder for this session. Storage scans also skip Pictures and photo libraries.",
+        "detail" : "Project headings make it easier to scan the worktrees that belong together.",
         "systemImage" : "folder",
-        "title" : "Choose which folders to scan"
+        "title" : "Worktrees grouped by project"
       },
       {
-        "detail" : "Settings shows the menu bar and Dock icons beside their visibility controls.",
-        "systemImage" : "menubar.rectangle",
-        "title" : "Preview the app icons"
+        "detail" : "usAIge checks Claude quota in the background when a local session is authorized.",
+        "systemImage" : "arrow.clockwise",
+        "title" : "Background Claude quota refresh"
       }
     ],
-    "summary" : "A hidden panel stays tucked away until your pointer reaches the edge where it is docked. This release also adds page shortcuts, previews for the menu bar and Dock icons, and more control over project scans."
+    "summary" : "Recognize your AI tools at a glance with circular badges and provider names. This update also improves Claude quota refresh and organizes worktrees by project."
   },
-  "sha256" : "cee789915d148fd503c906ba9b4af57b631232213cbac3d11b9b23fc1bc79142",
-  "signature" : "hq7DvRZs3frYHkMf7Rf7UocX0igNf4rQuPbvQYGzBXJJXjD8TICS7vg/N/Qf2n9ozEyxT4XguYDKRtTBENmVAQ==",
-  "version" : "0.2.35"
+  "sha256" : "071cf16400ff3346b151b54a1c605a97a419bd605edcbbfaae5a879fdfcf3bd9",
+  "signature" : "MftjeicHjYK8l5LDEWH80AwETW7+jaEaF+KHWE7W2V6eThmgmxTVzKEYVja/9u0Q4aQpTw+1b2HgLqXyhsw9CA==",
+  "version" : "0.2.36"
 }
