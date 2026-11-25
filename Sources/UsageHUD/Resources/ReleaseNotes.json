@@ -1,24 +1,14 @@
 {
-  "version": "0.2.37",
-  "build": 62,
+  "version": "0.2.38",
+  "build": 63,
   "releaseNotes": {
-    "headline": "Transparent provider logos and faster access to updates",
-    "summary": "Provider logos follow the system appearance, and Software Update opens directly from the menu bar menu.",
+    "headline": "Check for updates in usAIge Settings",
+    "summary": "Choose Check for Updates from the macOS menu bar to open usAIge Settings and start a check immediately.",
     "highlights": [
       {
-        "title": "Transparent provider logos",
-        "detail": "Recognize your tools in the macOS rail, on iPhone and iPad, and in Apple Watch quota rings.",
-        "systemImage": "circle.lefthalf.filled"
-      },
-      {
-        "title": "Check for Updates in the menu bar",
-        "detail": "Open the usAIge status menu and choose Check for Updates to see the result in Software Update.",
+        "title": "See the update result in Settings",
+        "detail": "The Software updates row scrolls into view and shows progress, the update result, and any available update.",
         "systemImage": "arrow.down.circle"
-      },
-      {
-        "title": "Last confirmed Claude quota",
-        "detail": "The Usage card shows the last confirmed Claude reading while usAIge checks for fresh usage.",
-        "systemImage": "clock.arrow.circlepath"
       }
     ]
   }
