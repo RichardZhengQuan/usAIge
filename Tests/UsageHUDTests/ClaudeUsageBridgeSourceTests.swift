@@ -115,7 +115,7 @@ struct ClaudeUsageBridgeSourceTests {
         #expect(await registry.status(for: .claude) == .connectedThroughClaudeBridge)
     }
 
-    @Test(arguments: [-1_801.0, 1.0])
+    @Test(arguments: [-ClaudeDesktopUsageCache.windowLookback - 1, 1.0])
     func rejectsExpiredOrFutureObservation(offset: TimeInterval) throws {
         let files = try BridgeSourceFiles()
         defer { files.remove() }
@@ -220,10 +220,11 @@ struct ClaudeUsageBridgeSourceTests {
         #expect(files.source().latestSample()?.organizationID == bridgeOrganization)
     }
 
-    @Test func emptyNativeHistoryObservationStillRejectsPreviousOrganization() throws {
+    @Test(arguments: [-20.0, -1_900.0])
+    func emptyNativeHistoryObservationStillRejectsPreviousOrganization(responseOffset: TimeInterval) throws {
         let files = try BridgeSourceFiles()
         defer { files.remove() }
-        try files.writeResponse(observedAt: bridgeSourceNow.addingTimeInterval(-20))
+        try files.writeResponse(observedAt: bridgeSourceNow.addingTimeInterval(responseOffset))
         try files.writeHistory([
             ["t": bridgeSourceNow.addingTimeInterval(-30).timeIntervalSince1970 * 1_000,
              "org": bridgeOrganization, "u": ["fh": 1, "sd": 2]],

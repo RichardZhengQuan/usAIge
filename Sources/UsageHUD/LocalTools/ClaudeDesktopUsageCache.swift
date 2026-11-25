@@ -19,9 +19,8 @@ struct ClaudeDesktopCachedUsage: Equatable, Sendable {
 struct ClaudeDesktopUsageCache: Sendable {
     static let maximumEntryBytes = 2 * 1_024 * 1_024
     static let maximumAge: TimeInterval = 30 * 60
-    /// How far back a response can still lend its reset times: a week's
-    /// window and a day's grace. Its percentages are never used.
-    static let resetLookback: TimeInterval = 8 * 86_400
+    /// A week plus a day's grace to find the last report for a window still open.
+    static let windowLookback: TimeInterval = 8 * 86_400
     private static let rewriteGrace: TimeInterval = 15
     private let directory: URL
     /// The oldest response this reader returns.

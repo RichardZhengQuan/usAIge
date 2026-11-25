@@ -116,7 +116,7 @@ usAIge is a native macOS floating AI usage rail. It shows real usage limits from
 
 In the Modern interface, **Usage** lists installed AI tools with quota readings first. Installed tools that still need a sign-in or access to their limits appear under **Not connected**. Each tool’s summary shows upcoming resets and current work. Click its header for the full reset schedule, credits, and active sessions. Each card remembers its own choice.
 
-Expand a disconnected Claude or Cursor card to open the app or check its usage again. In Claude, open **Settings → Usage** for a fresh plan reading. In Cursor, complete sign-in. usAIge rechecks when you return.
+Claude usage updates automatically from reports on this Mac. Between reports, the Usage card shows when Claude last reported each still-open window. For a disconnected Cursor card, open Cursor and complete sign-in. usAIge rechecks when you return.
 
 Open **Devices → iPhone & Watch**. The pairing card under **How it works** lets you enable sync, then shows a one-time code you can copy to pair an iPhone. Each dock below has an iPhone slot and an Apple Watch slot, visible even before the first pairing. If an older connection has no recorded phone, **Choose iPhone…** groups the devices on this Mac.
 
@@ -131,7 +131,7 @@ While idle, the panel surface is fully transparent and every visible control is 
 - macOS 11 or later on an Apple-silicon Mac.
 - Swift 6.2 and Xcode 26 for source builds.
 - For local Codex limits: the ChatGPT or Codex macOS app, or a `codex` executable on `PATH`, with an existing Codex-managed ChatGPT sign-in.
-- For Claude limits: the Claude desktop app with its existing sign-in, installed before or after usAIge. usAIge reads its recorded usage in the background without setup, an extension, or a Claude Code session. The optional usage extension can fetch fresh readings every five minutes while its Claude Code subscription session's engine remains active, and holds a background task so Claude Desktop keeps one such engine running. usAIge never opens Claude's Usage page, brings Claude forward, offers sign-in, or reads Claude's passwords, keys, tokens, or cookies to refresh usage. If Claude stops producing readings, expired observations become unavailable.
+- For Claude limits: the Claude desktop app with its existing sign-in, installed before or after usAIge. usAIge reads its recorded usage in the background without setup, an extension, or a Claude Code session. The optional usage extension can fetch fresh readings every five minutes while its Claude Code subscription session's engine remains active, and holds a background task so Claude Desktop keeps one such engine running. usAIge never opens Claude's Usage page, brings Claude forward, offers sign-in, or reads Claude's passwords, keys, tokens, or cookies to refresh usage. The Usage card dates older readings and removes each window when it resets.
 - For Cursor limits: the Cursor app installed and signed in on this Mac.
 - For Grok Build limits: the Grok Build CLI signed in with `grok login`.
 - For JetBrains AI credits: a JetBrains IDE (or Android Studio) signed in to JetBrains AI that has used AI Assistant at least once.
@@ -271,9 +271,9 @@ records its first reading, usAIge waits for one.
 Background file checks cannot make Claude produce a new reading. If Desktop
 pauses its own usage poller, the extension's held engine continues fetching
 usage. If that engine is also stopped, usAIge waits for
-Claude to produce fresh data through normal use. Accepted observations retain
-their original timestamps; observations older than 30 minutes become
-unavailable. usAIge does not open Claude to recover missing data.
+Claude to produce fresh data through normal use. After 30 minutes, the local Usage card labels the last confirmed percentages
+with their observation time. Each window disappears at its recorded reset.
+The rail, notifications and paired devices use fresh observations only.
 
 Cursor and Grok Build reuse the sign-ins their own clients already store on
 this Mac. usAIge holds those credentials in memory only for usage requests;
@@ -302,7 +302,7 @@ usAIge is updated. When that happens the rail keeps the last accepted values
 and marks them stale rather than inventing numbers.
 
 usAIge checks Desktop's local HTTP cache for a validated usage response
-for the most recently recorded organization. The response must be under
+for the most recently recorded organization. A live reading must be at most
 30 minutes old. Its server percentages and reset timestamps can advance an
 older history observation for that same organization; stale history numbers
 are never substituted for a current response. Future, conflicting,

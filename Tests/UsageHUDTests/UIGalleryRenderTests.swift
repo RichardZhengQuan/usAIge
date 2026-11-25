@@ -368,6 +368,29 @@ struct UIGalleryRenderTests {
         }
     }
 
+    @Test func rendersLastReportedClaudeUsage() async throws {
+        guard #available(macOS 14.0, *) else { return }
+        let (settings, defaults) = makeSettings()
+        let store = UsageStore(provider: FixedUsageProvider(.success(.authenticated([]))), monitorsNetworkChanges: false)
+        await store.refresh()
+        let registry = LocalToolStatusRegistry(detectInstallations: { [.claude] })
+        await registry.refreshInstallations()
+        let now = Date()
+        let sample = ClaudeAppUsageSample(recordedAt: now.addingTimeInterval(-3_600), sessionPercent: 21, weeklyPercent: 23,
+                                          sessionResetAt: now.addingTimeInterval(7_200), weeklyResetAt: now.addingTimeInterval(345_600))
+        let previous = try #require(ClaudeUsageProvider.snapshots(fromClaudeApp: sample, planType: nil).first)
+        registry.report(.lastReportedClaudeUsage(previous), for: .claude)
+        defaults.set("claude", forKey: ModernUsageBoard.expandedDefaultsKey)
+        for appearance in GalleryAppearance.allCases {
+            try render(
+                ModernUsageBoard(store: store, settings: settings, localToolStatus: registry, editing: false)
+                    .padding(24).background(ModernPalette.page).defaultAppStorage(defaults),
+                size: CGSize(width: 600, height: 225), appearance: appearance,
+                name: "usage-claude-last-reported-\(appearance.rawValue)"
+            )
+        }
+    }
+
     /// The Modern window: the same sidebar and sections as Classic, with a
     /// capacity bar and grouped lists instead of the ocean.
     @Test func rendersModernStyle() async throws {

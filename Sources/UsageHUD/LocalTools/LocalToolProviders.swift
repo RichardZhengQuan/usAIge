@@ -243,7 +243,7 @@ struct LocalToolGuidance: Identifiable, Sendable {
             Presentation(text: "Connected · Claude app cache on this Mac", isProblem: false)
         case .connectedThroughClaudeBridge:
             Presentation(text: "Connected · Refreshing automatically through Claude", isProblem: false)
-        case .waitingForClaudeUsage:
+        case .lastReportedClaudeUsage, .waitingForClaudeUsage:
             Presentation(text: "Waiting for Claude usage. usAIge checks automatically.", isProblem: false)
         case .notInstalled: Presentation(text: "Not installed.", isProblem: false)
         case .signedOut:

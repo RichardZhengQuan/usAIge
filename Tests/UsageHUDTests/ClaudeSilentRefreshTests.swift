@@ -57,7 +57,7 @@ struct ClaudeSilentRefreshTests {
         await pipeline.provider.stop()
     }
 
-    @Test func staleValuesDisappearAndNewBridgeReportRecoversDuringTheSameRefreshGate() async throws {
+    @Test func olderReportIsOnlyShownLocallyUntilAFreshBridgeReportArrives() async throws {
         let files = try SilentClaudeFiles()
         defer { files.remove() }
         let clock = TestClockBox(Date(timeIntervalSince1970: 1_800_000_000))
@@ -69,7 +69,13 @@ struct ClaudeSilentRefreshTests {
         #expect(try await pipeline.provider.refresh().snapshots.first?.usedPercent == 80)
         clock.now.addTimeInterval(15)
         #expect(try await pipeline.provider.refreshAutomatically() == .authenticated([]))
-        #expect(await pipeline.status.status(for: .claude) == .waitingForClaudeUsage)
+        guard case let .lastReportedClaudeUsage(last) = await pipeline.status.status(for: .claude) else {
+            Issue.record("Expected the previous report on the Usage card")
+            return
+        }
+        #expect(last.updatedAt == almostExpired)
+        #expect(last.remainingPercent == 20)
+        #expect(last.secondaryWindow?.remainingPercent == 10)
 
         clock.now.addTimeInterval(5)
         try files.writeBridge(at: clock.now, session: 2, weekly: 91)
@@ -84,6 +90,28 @@ struct ClaudeSilentRefreshTests {
         #expect(await pipeline.claude.refreshCount == 1)
         #expect(await pipeline.claude.localRefreshCount == 3)
         #expect(await pipeline.http.requests.isEmpty)
+        await pipeline.provider.stop()
+    }
+
+    @Test func lastReportDropsEachWindowAtItsReset() async throws {
+        let files = try SilentClaudeFiles()
+        defer { files.remove() }
+        let observation = Date(timeIntervalSince1970: 1_800_000_000)
+        try files.writeBridge(at: observation, session: 80, weekly: 90)
+        let clock = TestClockBox(observation.addingTimeInterval(10_800))
+        let pipeline = await files.pipeline(clock: clock)
+        #expect(try await pipeline.provider.refresh() == .authenticated([]))
+        guard case let .lastReportedClaudeUsage(last) = await pipeline.status.status(for: .claude) else {
+            Issue.record("Expected the weekly window after the five-hour window reset")
+            return
+        }
+        #expect(last.updatedAt == observation)
+        #expect(last.windowDurationMinutes == 10_080)
+        #expect(last.remainingPercent == 10)
+        #expect(last.secondaryWindow == nil)
+        clock.now = observation.addingTimeInterval(604_800)
+        #expect(try await pipeline.provider.refreshAutomatically() == .authenticated([]))
+        #expect(await pipeline.status.status(for: .claude) == .waitingForClaudeUsage)
         await pipeline.provider.stop()
     }
 

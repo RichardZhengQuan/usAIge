@@ -49,8 +49,9 @@ Requires Claude Code 2.1.287 or later with a subscription session. An API-key
 session cannot supply subscription limits. The collector stops when its
 session's engine stops. usAIge keeps checking local usage files and waits for
 a fresh report or native reading; it does not reopen the session. Accepted
-observations keep their original timestamps, and observations older than 30
-minutes become unavailable. Collection resumes when Claude runs the host engine
+observations keep their original timestamps and leave the live feed after 30
+minutes. The Mac Usage card can still show the dated report for windows
+with a confirmed reset in the future. Collection resumes when Claude runs the host engine
 again.
 
 ## Keeping one session's engine running
