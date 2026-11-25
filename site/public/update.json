@@ -1,29 +1,29 @@
 {
-  "build" : 61,
-  "downloadURL" : "https://pmrichq.com/project/usaige/usAIge-0.2.36-alpha.dmg",
+  "build" : 62,
+  "downloadURL" : "https://pmrichq.com/project/usaige/usAIge-0.2.37-alpha.dmg",
   "minimumSystemVersion" : "11.0",
   "releaseNotes" : {
-    "headline" : "Provider badges for Light and Dark",
+    "headline" : "Transparent provider logos and faster access to updates",
     "highlights" : [
       {
-        "detail" : "macOS and iPhone follow the system appearance. Apple Watch uses the graphite badge set in its quota rings.",
+        "detail" : "Recognize your tools in the macOS rail, on iPhone and iPad, and in Apple Watch quota rings.",
         "systemImage" : "circle.lefthalf.filled",
-        "title" : "Appearance-aware provider badges"
+        "title" : "Transparent provider logos"
       },
       {
-        "detail" : "Project headings make it easier to scan the worktrees that belong together.",
-        "systemImage" : "folder",
-        "title" : "Worktrees grouped by project"
+        "detail" : "Open the usAIge status menu and choose Check for Updates to see the result in Software Update.",
+        "systemImage" : "arrow.down.circle",
+        "title" : "Check for Updates in the menu bar"
       },
       {
-        "detail" : "usAIge checks Claude quota in the background when a local session is authorized.",
-        "systemImage" : "arrow.clockwise",
-        "title" : "Background Claude quota refresh"
+        "detail" : "The Usage card shows the last confirmed Claude reading while usAIge checks for fresh usage.",
+        "systemImage" : "clock.arrow.circlepath",
+        "title" : "Last confirmed Claude quota"
       }
     ],
-    "summary" : "Recognize your AI tools at a glance with circular badges and provider names. This update also improves Claude quota refresh and organizes worktrees by project."
+    "summary" : "Provider logos follow the system appearance, and Software Update opens directly from the menu bar menu."
   },
-  "sha256" : "071cf16400ff3346b151b54a1c605a97a419bd605edcbbfaae5a879fdfcf3bd9",
-  "signature" : "MftjeicHjYK8l5LDEWH80AwETW7+jaEaF+KHWE7W2V6eThmgmxTVzKEYVja/9u0Q4aQpTw+1b2HgLqXyhsw9CA==",
-  "version" : "0.2.36"
+  "sha256" : "a4fc09dc5dbeccc6d579588848630a0ffb78a19ce72b201a75b338669206fffb",
+  "signature" : "142WAI/2FSYPf7JeSf79FY8tSMAtekIkk9DSALAV9RZZO64JK1Q0zv+Gnj8dzNvHp3QK8zyDPUO9nm+++g8bCw==",
+  "version" : "0.2.37"
 }
