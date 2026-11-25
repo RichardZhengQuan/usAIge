@@ -372,7 +372,7 @@ struct HUDSettingsView: View {
             Section {
                 pageLink("Send Feedback", destination: .feedback)
 
-                softwareUpdateRow
+                softwareUpdateRow()
 
                 HStack {
                     Link(localized("About usAIge"), destination: Self.websiteURL)
@@ -411,10 +411,12 @@ struct HUDSettingsView: View {
         String(format: "%.1f\u{00D7}", scale)
     }
 
-    private var softwareUpdateRow: some View {
+    private func softwareUpdateRow(showsTitle: Bool = true) -> some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(localized("Software updates"))
+                if showsTitle {
+                    Text(localized("Software updates"))
+                }
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 8) {
                         currentVersionLabel
@@ -696,6 +698,14 @@ struct HUDSettingsView: View {
             remoteToolPairingPage
         case .iphoneSync:
             iPhoneSyncPage
+        case .softwareUpdates:
+            pageContainer(title: "Software Update") {
+                settingsForm {
+                    Section {
+                        softwareUpdateRow(showsTitle: false)
+                    }
+                }
+            }
         case .feedback:
             feedbackPage
         }
@@ -1268,6 +1278,7 @@ enum SettingsDestination: Hashable {
     case aiTools
     case remoteToolPairing
     case iphoneSync
+    case softwareUpdates
     case feedback
 }
 

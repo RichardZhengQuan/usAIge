@@ -28,7 +28,8 @@ struct UsAIgeApp: App {
                         launchAtLogin: appDelegate.launchAtLogin,
                         updateController: appDelegate.updateController,
                         relaySync: appDelegate.relaySync,
-                        liveWork: appDelegate.liveWork
+                        liveWork: appDelegate.liveWork,
+                        navigation: appDelegate.settingsNavigation
                     )
                     .frame(width: 520, height: 580)
                 }
