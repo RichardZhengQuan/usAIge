@@ -204,7 +204,7 @@ struct ClaudeDesktopUsageCache: Sendable {
             resource = String(resource[resource.index(after: separator)...])
         }
         let url = "https://claude.ai/api/organizations/\(organization.uuidString.lowercased())/usage"
-        return [url, url + "?skip_spend=1", url + "?cedar_ember=1&skip_spend=1"].contains(resource)
+        return [url, url + "?via=plan", url + "?skip_spend=1", url + "?cedar_ember=1&skip_spend=1"].contains(resource)
     }
 
     private static func responseDate(_ data: Data) -> Date? {
