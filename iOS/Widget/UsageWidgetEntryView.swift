@@ -184,7 +184,11 @@ private struct WidgetQuotaColumn: View {
     }
 
     private var toolMark: ToolMark {
-        ToolMark(toolName: snapshot.toolName, symbolName: snapshot.toolSymbolName)
+        ToolMark(
+            toolName: snapshot.toolName,
+            symbolName: snapshot.toolSymbolName,
+            style: renderingMode == .fullColor ? .badge : .template
+        )
     }
 
     @ViewBuilder

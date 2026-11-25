@@ -273,13 +273,14 @@ enum AIToolLauncher {
 }
 
 struct AIToolIcon: View {
+    @Environment(\.colorScheme) private var colorScheme
     let tool: AIToolDescriptor
     var size: CGFloat = 24
     var circular = false
 
     var body: some View {
         Group {
-            if let image = BundledToolMark.image(for: tool.id) {
+            if let image = BundledToolMark.image(for: tool.id, isLight: colorScheme == .light) {
                 Image(nsImage: image)
                     .resizable()
                     .renderingMode(.original)
@@ -308,9 +309,10 @@ struct AIToolIcon: View {
             .init(color: Color(railHex: 0xD9D9D5), location: 1),
         ], startPoint: UnitPoint(x: 0.406, y: 0.172), endPoint: UnitPoint(x: 0.605, y: 0.820))
 
-        return plate.fill(graphite)
-            .overlay(plate.strokeBorder(Color.white.opacity(0.16), lineWidth: 0.6))
-            .overlay(porcelain.mask(fallbackSymbol))
+        let isLight = colorScheme == .light
+        return plate.fill(isLight ? porcelain : graphite)
+            .overlay(plate.strokeBorder((isLight ? Color.black : .white).opacity(0.16), lineWidth: 0.6))
+            .overlay((isLight ? graphite : porcelain).mask(fallbackSymbol))
     }
 
     private var fallbackSymbol: some View {
