@@ -509,7 +509,9 @@ enum UsageConnectionAction: Equatable {
         switch status {
         case .optInRequired:
             return LocalToolOptIn.optInToolIDs.contains(tool) ? .enableReading : nil
-        case .waitingForClaudeUsage, .signedOut, .credentialExpired, .missingScope,
+        case .waitingForClaudeUsage:
+            return installedApp.map(Self.openApp)
+        case .signedOut, .credentialExpired, .missingScope,
              .apiKeyOnly, .apiKeyHelperSignInExpired, .keychainAccessDenied:
             if let installedApp { return .openApp(installedApp) }
             switch tool {
@@ -563,10 +565,7 @@ private struct UsageConnectionActions: View {
                 .foregroundStyle(Color.orange)
                 .fixedSize(horizontal: false, vertical: true)
         } else {
-            let text = connection == .waitingForClaudeUsage
-                ? "In Claude, open Settings → Usage. usAIge picks up the new reading automatically."
-                : status.text
-            Text(AppLanguage.text(text, locale: locale))
+            Text(AppLanguage.text(status.text, locale: locale))
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

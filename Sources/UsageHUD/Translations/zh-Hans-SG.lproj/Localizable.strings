@@ -366,7 +366,6 @@
 "Sign in" = "登录";
 "Not installed." = "未安装。";
 "Waiting for Claude usage. usAIge checks automatically." = "正在等待 Claude 用量，usAIge 会自动检查。";
-"In Claude, open Settings → Usage. usAIge picks up the new reading automatically." = "在 Claude 中打开「设置」里的「用量」。usAIge 会自动读取最新用量。";
 "Open %@" = "打开 %@";
 "Get %@" = "下载 %@";
 "Couldn’t open %@." = "无法打开 %@。";
