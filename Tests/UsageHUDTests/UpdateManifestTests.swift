@@ -94,6 +94,7 @@ import Testing
 
 @Test func updateStatusUsesCheckAndUpToDateCopy() throws {
     #expect(UpdateStatus.idle.primaryButtonTitle == "Check for Updates")
+    #expect(UpdateStatus.checking.primaryButtonTitle == UpdateStatus.idle.primaryButtonTitle)
     #expect(UpdateStatus.upToDate.primaryButtonTitle == "Check for Updates")
     #expect(UpdateStatus.upToDate.isPrimaryActionEnabled)
     #expect(!UpdateStatus.checking.isPrimaryActionEnabled)
