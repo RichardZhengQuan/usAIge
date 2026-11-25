@@ -32,6 +32,33 @@ import Testing
 
 private final class LocalToolTestAnchor {}
 
+@MainActor
+@Test func circularProviderBadgeFollowsAppearance() throws {
+    let tool = AIToolDescriptor.descriptor(for: .chatGPT)
+    let host = NSHostingView(rootView: AIToolIcon(tool: tool, size: 64, circular: true))
+    let bounds = NSRect(x: 0, y: 0, width: 64, height: 64)
+    let window = NSWindow(contentRect: bounds, styleMask: [.borderless], backing: .buffered, defer: false)
+    window.animationBehavior = .none
+    window.contentView = host
+    window.orderBack(nil)
+    defer { window.orderOut(nil) }
+
+    for appearance in [NSAppearance.Name.aqua, .darkAqua, .aqua] {
+        window.appearance = try #require(NSAppearance(named: appearance))
+        RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+        host.layoutSubtreeIfNeeded()
+        let bitmap = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+        host.cacheDisplay(in: host.bounds, to: bitmap)
+        let plateColor = bitmap.colorAt(x: bitmap.pixelsWide / 2, y: bitmap.pixelsHigh / 10)
+        let plate = try #require(plateColor?.usingColorSpace(.sRGB))
+        if appearance == .aqua {
+            #expect(plate.redComponent > 0.7)
+        } else {
+            #expect(plate.redComponent < 0.3)
+        }
+    }
+}
+
 /// Opt-in: renders every tool icon to PNG for a visual check.
 ///   USAIGE_RENDER_ICONS=/path/to/dir swift test --filter rendersToolGlyphs
 @MainActor
@@ -40,13 +67,22 @@ func rendersToolGlyphsToPNG() throws {
     guard #available(macOS 13.0, *) else { return }
     let directory = URL(fileURLWithPath: ProcessInfo.processInfo.environment["USAIGE_RENDER_ICONS"]!)
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    let variants: [(name: String, size: CGFloat, circular: Bool, scheme: ColorScheme)] = [
+        ("tile", 64, false, .light),
+        ("circle-light", 64, true, .light),
+        ("circle-dark", 64, true, .dark),
+        ("rail-light", 32, true, .light),
+        ("rail-dark", 32, true, .dark),
+    ]
     for id in AIToolID.builtInIDs {
-        for (variant, view) in [
-            ("tile", AnyView(AIToolIcon(tool: .descriptor(for: id), size: 64).padding(8).background(Color.white))),
-            ("circle-light", AnyView(AIToolIcon(tool: .descriptor(for: id), size: 64, circular: true).padding(8).background(Color.white))),
-            ("circle-dark", AnyView(AIToolIcon(tool: .descriptor(for: id), size: 64, circular: true).padding(8).background(Color.black).environment(\.colorScheme, .dark))),
-            ("rail", AnyView(AIToolIcon(tool: .descriptor(for: id), size: 32, circular: true).padding(4).background(Color.black))),
-        ] {
+        if BundledToolMark.url(for: id) != nil {
+            _ = try #require(BundledToolMark.image(for: id, isLight: true))
+        }
+        for (variant, size, circular, scheme) in variants {
+            let view = AIToolIcon(tool: .descriptor(for: id), size: size, circular: circular)
+                .padding(size / 8)
+                .background(scheme == .light ? Color.white : Color.black)
+                .environment(\.colorScheme, scheme)
             let renderer = ImageRenderer(content: view)
             renderer.scale = 2
             let image = try #require(renderer.nsImage)

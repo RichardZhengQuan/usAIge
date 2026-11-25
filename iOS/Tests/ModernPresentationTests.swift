@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import UIKit
 import XCTest
 @testable import usAIge_iOS
 
@@ -249,6 +250,22 @@ final class ModernPresentationTests: XCTestCase {
             let label = "\(toolName) with symbol \(String(reflecting: symbolName))"
             XCTAssertEqual(kind, .symbol(expectedSymbol), label)
             XCTAssertNil(kind.assetName, label)
+        }
+    }
+
+    @MainActor
+    func testToolBadgesLoadBothAppearancesFromTheAppBundle() throws {
+        let kinds: [ToolMarkKind] = [
+            .chatGPT, .claude, .cursor, .grok, .gemini, .jetBrains, .windsurf, .githubCopilot, .cline, .openCode,
+        ]
+        let light = UITraitCollection(userInterfaceStyle: .light)
+        let dark = UITraitCollection(userInterfaceStyle: .dark)
+        for kind in kinds {
+            let name = try XCTUnwrap(kind.badgeAssetName)
+            let lightBadge = try XCTUnwrap(UIImage(named: name, in: .main, compatibleWith: light), name)
+            let darkBadge = try XCTUnwrap(UIImage(named: name, in: .main, compatibleWith: dark), name)
+            XCTAssertEqual(lightBadge.size, darkBadge.size, name)
+            XCTAssertNotEqual(try XCTUnwrap(lightBadge.pngData()), try XCTUnwrap(darkBadge.pngData()), name)
         }
     }
 

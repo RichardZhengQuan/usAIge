@@ -51,18 +51,21 @@ struct ModernQuotaRing<Center: View>: View {
     /// Older readings draw fainter.
     var isDimmed = false
     private let center: Center
+    private let centerSize: CGFloat
 
     init(
         primary: Double,
         secondary: Double? = nil,
         size: CGFloat,
         isDimmed: Bool = false,
+        centerSize: CGFloat? = nil,
         @ViewBuilder center: () -> Center
     ) {
         self.primary = primary
         self.secondary = secondary
         self.size = size
         self.isDimmed = isDimmed
+        self.centerSize = centerSize ?? size * Self.markScale
         self.center = center()
     }
 
@@ -83,10 +86,8 @@ struct ModernQuotaRing<Center: View>: View {
             } else {
                 ring(remaining: primary, diameter: outerDiameter, lineWidth: outerLine)
             }
-            // One mark size for every tool, as on the Mac rail (23 pt in a
-            // 58 pt ring), whether or not a second window nests the first.
             center
-                .frame(width: size * Self.markScale, height: size * Self.markScale)
+                .frame(width: centerSize, height: centerSize)
         }
         .frame(width: size, height: size)
         .opacity(isDimmed ? 0.55 : 1)

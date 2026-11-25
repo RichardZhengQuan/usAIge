@@ -158,9 +158,10 @@ private struct WatchQuotaRow: View {
                 primary: limit.primary.remainingPercent,
                 secondary: limit.secondary?.remainingPercent,
                 size: 46,
-                isDimmed: isStale
+                isDimmed: isStale,
+                centerSize: 24
             ) {
-                ToolMark(toolName: tool.displayName, symbolName: tool.symbolName)
+                ToolMark(toolName: tool.displayName, symbolName: tool.symbolName, style: .badge)
                     .foregroundStyle(.primary)
             }
 
