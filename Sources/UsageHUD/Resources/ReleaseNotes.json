@@ -1,24 +1,24 @@
 {
-  "version": "0.2.36",
-  "build": 61,
+  "version": "0.2.37",
+  "build": 62,
   "releaseNotes": {
-    "headline": "Provider badges for Light and Dark",
-    "summary": "Recognize your AI tools at a glance with circular badges and provider names. This update also improves Claude quota refresh and organizes worktrees by project.",
+    "headline": "Transparent provider logos and faster access to updates",
+    "summary": "Provider logos follow the system appearance, and Software Update opens directly from the menu bar menu.",
     "highlights": [
       {
-        "title": "Appearance-aware provider badges",
-        "detail": "macOS and iPhone follow the system appearance. Apple Watch uses the graphite badge set in its quota rings.",
+        "title": "Transparent provider logos",
+        "detail": "Recognize your tools in the macOS rail, on iPhone and iPad, and in Apple Watch quota rings.",
         "systemImage": "circle.lefthalf.filled"
       },
       {
-        "title": "Worktrees grouped by project",
-        "detail": "Project headings make it easier to scan the worktrees that belong together.",
-        "systemImage": "folder"
+        "title": "Check for Updates in the menu bar",
+        "detail": "Open the usAIge status menu and choose Check for Updates to see the result in Software Update.",
+        "systemImage": "arrow.down.circle"
       },
       {
-        "title": "Background Claude quota refresh",
-        "detail": "usAIge checks Claude quota in the background when a local session is authorized.",
-        "systemImage": "arrow.clockwise"
+        "title": "Last confirmed Claude quota",
+        "detail": "The Usage card shows the last confirmed Claude reading while usAIge checks for fresh usage.",
+        "systemImage": "clock.arrow.circlepath"
       }
     ]
   }

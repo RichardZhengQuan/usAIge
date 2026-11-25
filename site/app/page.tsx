@@ -3,8 +3,8 @@ import { SectionLink } from "./section-link";
 const basePath = "/project/usaige";
 const assetUrl = (path: string) => `${basePath}/${path}`;
 const releaseBaseUrl = "https://pmrichq.com/project/usaige";
-const downloadUrl = `${releaseBaseUrl}/usAIge-0.2.36-alpha.dmg`;
-const checksumUrl = `${releaseBaseUrl}/usAIge-0.2.36-alpha.dmg.sha256`;
+const downloadUrl = `${releaseBaseUrl}/usAIge-0.2.37-alpha.dmg`;
+const checksumUrl = `${releaseBaseUrl}/usAIge-0.2.37-alpha.dmg.sha256`;
 
 const statusColors = [
   { key: "error", label: "Error", color: "#ff5284", detail: "Always wins" },
@@ -19,7 +19,7 @@ const usageEffects = [
   ["Critical quota signal", "Five usage bands culminate in a focused deep-red remaining arc while the unused track stays transparent."],
   ["Hover focus", "The rail returns to full opacity, reveals controls, refreshes stale data, and shows detailed reset context. Move the pointer to the docked screen edge to reopen the floating panel."],
   ["Your size and opacity", "Set resting opacity from 10–100% and scale the compact rail from 50–250%."],
-  ["New in v0.2.36", "Circular provider badges follow Light and Dark appearance. Worktrees are grouped by project."],
+  ["New in v0.2.37", "Transparent provider logos follow Light and Dark appearance. Check for updates from the menu bar."],
 ];
 
 export default function Home() {
@@ -40,7 +40,7 @@ export default function Home() {
 
       <section className="hero shell" id="top">
         <div className="hero__copy">
-          <p className="eyebrow"><span /> v0.2.36 · Independent macOS utility</p>
+          <p className="eyebrow"><span /> v0.2.37 · Independent macOS utility</p>
           <h1>Your AI work,<br /><em>still breathing.</em></h1>
           <p className="hero__lede">
             usAIge keeps usage limits and Codex task health in one quiet floating rail. One glance tells you whether agents are running, finished, waiting, or broken.
@@ -48,7 +48,7 @@ export default function Home() {
           <div className="hero__actions">
             <a className="button button--primary" href={downloadUrl} download>
               <span className="button__icon" aria-hidden="true">↓</span>
-              <span><strong>Download for macOS</strong><small>v0.2.36 alpha · macOS 11+ · Apple silicon</small></span>
+              <span><strong>Download for macOS</strong><small>v0.2.37 alpha · macOS 11+ · Apple silicon</small></span>
             </a>
             <SectionLink className="text-link" targetId="agent-status">See the status system <span aria-hidden="true">→</span></SectionLink>
           </div>
@@ -121,7 +121,7 @@ export default function Home() {
         <div className="section-heading section-heading--stacked">
           <p className="eyebrow"><span /> Current product</p>
           <h2>Only what you<br /><em>choose to see.</em></h2>
-          <p>Use native Settings to pick tools and usage types, reorder them, and tune the rail for your desk. On macOS 14+, Settings opens as a page in the main window. Use ⌘1–⌘9 to switch pages.</p>
+          <p>Use native Settings to pick tools and usage types, reorder them, and tune the rail for your desk. On macOS 14+, Settings opens as a page in the main window. Worktrees are grouped by project. Use ⌘1–⌘9 to switch pages.</p>
         </div>
         <figure className="product-shot product-shot--settings">
           <img src={assetUrl("product-settings.png")} alt="usAIge Settings showing active and connected AI tools" />
@@ -166,7 +166,7 @@ export default function Home() {
         <div className="install__cta">
           <a className="button button--primary" href={downloadUrl} download>
             <span className="button__icon" aria-hidden="true">↓</span>
-            <span><strong>Download usAIge</strong><small>v0.2.36 alpha · macOS 11 or later · Apple silicon</small></span>
+            <span><strong>Download usAIge</strong><small>v0.2.37 alpha · macOS 11 or later · Apple silicon</small></span>
           </a>
           <a className="checksum" href={checksumUrl} download>SHA-256 checksum</a>
         </div>
@@ -175,7 +175,7 @@ export default function Home() {
       <footer className="footer shell">
         <SectionLink className="brand" targetId="top"><img src={assetUrl("app-icon.png")} alt="" /><span>us<span>AI</span>ge</span></SectionLink>
         <p>Independent open-source software by Richard Q. Not affiliated with OpenAI, Anthropic, Cursor, or xAI. <a href="https://pmrichq.com/">Richard Q</a> · <a href="https://github.com/RichardZhengQuan/usAIge">Source code</a> · <a href="https://github.com/RichardZhengQuan/usAIge/releases">Releases</a> · <a href="https://github.com/RichardZhengQuan/usAIge/issues">Support</a></p>
-        <span>v0.2.36 public alpha · 2026</span>
+        <span>v0.2.37 public alpha · 2026</span>
       </footer>
     </main>
   );

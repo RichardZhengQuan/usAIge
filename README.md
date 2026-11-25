@@ -197,9 +197,9 @@ The packaged application includes the custom usAIge icon in Finder, the Dock, Sp
 
 ## Install the public alpha
 
-Download `usAIge-0.2.36-alpha.dmg` and its checksum from the website. Open the disk image, then drag `usAIge.app` onto the Applications shortcut.
+Download `usAIge-0.2.37-alpha.dmg` and its checksum from the website. Open the disk image, then drag `usAIge.app` onto the Applications shortcut.
 
-In 0.2.36, circular provider badges follow the system appearance and worktrees are grouped by project. Use **⌘1–⌘9** to switch pages.
+In 0.2.37, provider logos have transparent backgrounds and follow the system appearance. Use Check for Updates in the menu bar menu to see the result in Software Update. Use **⌘1–⌘9** to switch pages.
 
 This alpha is ad-hoc signed and is not notarized because the project does not yet have a Developer ID Application certificate. On first launch:
 
@@ -213,7 +213,7 @@ To build and verify the installer locally:
 
 ```bash
 scripts/package-dmg.sh
-(cd dist && shasum -a 256 -c usAIge-0.2.36-alpha.dmg.sha256)
+(cd dist && shasum -a 256 -c usAIge-0.2.37-alpha.dmg.sha256)
 ```
 
 For headless packaging, reuse the layout from a trusted previous installer:
