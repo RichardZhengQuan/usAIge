@@ -1,29 +1,24 @@
 {
-  "version": "0.2.35",
-  "build": 60,
+  "version": "0.2.36",
+  "build": 61,
   "releaseNotes": {
-    "headline": "Reopen the floating panel at the screen edge",
-    "summary": "A hidden panel stays tucked away until your pointer reaches the edge where it is docked. This release also adds page shortcuts, previews for the menu bar and Dock icons, and more control over project scans.",
+    "headline": "Provider badges for Light and Dark",
+    "summary": "Recognize your AI tools at a glance with circular badges and provider names. This update also improves Claude quota refresh and organizes worktrees by project.",
     "highlights": [
       {
-        "title": "Screen-edge reveal",
-        "detail": "Move the pointer to the left or right edge where the panel is docked to bring it back. Moving across the panel as it slides away lets it finish hiding.",
-        "systemImage": "sidebar.right"
+        "title": "Appearance-aware provider badges",
+        "detail": "macOS and iPhone follow the system appearance. Apple Watch uses the graphite badge set in its quota rings.",
+        "systemImage": "circle.lefthalf.filled"
       },
       {
-        "title": "Jump between pages",
-        "detail": "Use ⌘1 through ⌘9 to switch between Overview, Usage, CPU, Memory, Storage, Clean, Branches, Worktrees, and iPhone & Watch.",
-        "systemImage": "keyboard"
-      },
-      {
-        "title": "Choose which folders to scan",
-        "detail": "In Clean or Storage, select Scan Project to include a protected folder for this session. Storage scans also skip Pictures and photo libraries.",
+        "title": "Worktrees grouped by project",
+        "detail": "Project headings make it easier to scan the worktrees that belong together.",
         "systemImage": "folder"
       },
       {
-        "title": "Preview the app icons",
-        "detail": "Settings shows the menu bar and Dock icons beside their visibility controls.",
-        "systemImage": "menubar.rectangle"
+        "title": "Background Claude quota refresh",
+        "detail": "usAIge checks Claude quota in the background when a local session is authorized.",
+        "systemImage": "arrow.clockwise"
       }
     ]
   }
