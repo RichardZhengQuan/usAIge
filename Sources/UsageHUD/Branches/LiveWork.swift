@@ -344,7 +344,7 @@ final class LiveWorkMonitor: ObservableObject {
         defer { isReading = false }
         let tasks = includesProcesses ? currentTasks() : []
         let applications = includesProcesses ? runningApplications() : [:]
-        let locator = locator()
+        let locator = includesProcesses ? locator() : nil
         let includePorts = isDetailShown
         let scan = scan
         let sampledAt = now()
@@ -355,13 +355,10 @@ final class LiveWorkMonitor: ObservableObject {
         let readMemoryPressure = readMemoryPressure
         let readMemoryUsage = readMemoryUsage
         let updated = await Task.detached(priority: .utility) {
-            let summary = LiveWorkReader.read(
-                tasks: tasks,
-                applications: applications,
-                locator: locator,
-                includePorts: includePorts,
-                scan: scan
-            )
+            let summary = locator.map {
+                LiveWorkReader.read(tasks: tasks, applications: applications, locator: $0,
+                                    includePorts: includePorts, scan: scan)
+            } ?? LiveWorkSummary()
             return (summary: summary, disk: readsDisk ? readDiskSpace() : nil,
                     pressure: readMemoryPressure(), memory: readMemoryUsage())
         }.value

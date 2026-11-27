@@ -224,7 +224,9 @@ struct HUDView: View {
             .accessibilityValue(isRefreshing ? "Refreshing" : "")
             .accessibilityAction(named: "Refresh usage and session status") { refreshAll() }
             .accessibilityAction(named: "Open Settings") { openSettings() }
-            .accessibilityAction(named: "Open Branches and Worktrees") { openBranches() }
+            .accessibilityAction(named: AppDistribution.isAppStore ? Text("Open usAIge") : Text("Open Branches and Worktrees")) {
+                openBranches()
+            }
             .onChange(of: scaledSize) { _, size in resizePanel(size) }
             .onChange(of: railRows) { _, rows in quotaDetail?.update(rows) }
     }

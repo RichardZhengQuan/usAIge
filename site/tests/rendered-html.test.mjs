@@ -24,21 +24,21 @@ test("server-renders the current usAIge release", async () => {
   assert.match(html, /<title>usAIge — AI usage and agent status, always in sight<\/title>/i);
   assert.match(
     html,
-    /https:\/\/pmrichq\.com\/project\/usaige\/usAIge-0\.2\.38-alpha\.dmg/,
+    /https:\/\/pmrichq\.com\/project\/usaige\/usAIge-0\.2\.39-alpha\.dmg/,
   );
   assert.match(
     html,
-    /https:\/\/pmrichq\.com\/project\/usaige\/usAIge-0\.2\.38-alpha\.dmg\.sha256/,
+    /https:\/\/pmrichq\.com\/project\/usaige\/usAIge-0\.2\.39-alpha\.dmg\.sha256/,
   );
   assert.match(html, /Up to 100 active tasks/i);
   assert.match(html, /Pink error, green recent completion, yellow needs input, blue running/i);
   assert.match(html, /Click the ring to reopen the exact task/i);
   assert.match(html, /10–100%/i);
   assert.match(html, /50–250%/i);
-  assert.match(html, /New in v0\.2\.38/i);
-  assert.match(html, /open usAIge Settings/i);
-  assert.match(html, /Check for Updates from the menu bar/i);
-  assert.match(html, /check starts immediately, and the Software updates row shows the result/i);
+  assert.match(html, /New in v0\.2\.39/i);
+  assert.match(html, /floating Mac panel is narrower/i);
+  assert.match(html, /more room for your work/i);
+  assert.match(html, /quota labels and reset times in view/i);
   assert.match(html, /Worktrees are grouped by project/i);
   assert.match(html, /docked screen edge to reopen the floating panel/i);
   assert.match(html, /⌘1–⌘9 to switch pages/i);
@@ -86,21 +86,21 @@ test("keeps the landing page independent and explicit about the alpha", async ()
 });
 
 test("publishes a checksum matching the current disk image", async () => {
-  const dmg = await readFile(new URL("../public/usAIge-0.2.38-alpha.dmg", import.meta.url));
+  const dmg = await readFile(new URL("../public/usAIge-0.2.39-alpha.dmg", import.meta.url));
   const checksum = await readFile(
-    new URL("../public/usAIge-0.2.38-alpha.dmg.sha256", import.meta.url),
+    new URL("../public/usAIge-0.2.39-alpha.dmg.sha256", import.meta.url),
     "utf8",
   );
   const digest = createHash("sha256").update(dmg).digest("hex");
 
-  assert.equal(checksum.trim(), `${digest}  usAIge-0.2.38-alpha.dmg`);
+  assert.equal(checksum.trim(), `${digest}  usAIge-0.2.39-alpha.dmg`);
 });
 
 test("publishes a valid automatic update manifest", async () => {
   const manifest = JSON.parse(
     await readFile(new URL("../public/update.json", import.meta.url), "utf8"),
   );
-  const dmg = await readFile(new URL(`../public/usAIge-0.2.38-alpha.dmg`, import.meta.url));
+  const dmg = await readFile(new URL(`../public/usAIge-0.2.39-alpha.dmg`, import.meta.url));
   const digest = createHash("sha256").update(dmg).digest("hex");
 
   assert.deepEqual(
@@ -111,15 +111,15 @@ test("publishes a valid automatic update manifest", async () => {
       sha256: manifest.sha256,
     },
     {
-      version: "0.2.38",
-      build: 63,
+      version: "0.2.39",
+      build: 64,
       minimumSystemVersion: "11.0",
       sha256: digest,
     },
   );
   assert.equal(
     manifest.downloadURL,
-    "https://pmrichq.com/project/usaige/usAIge-0.2.38-alpha.dmg",
+    "https://pmrichq.com/project/usaige/usAIge-0.2.39-alpha.dmg",
   );
   // The app pins the release key, so an unsigned manifest blocks every update.
   assert.match(manifest.signature ?? "", /^[A-Za-z0-9+/]{86}==$/);
@@ -129,20 +129,20 @@ test("exports the current release for the public website", async () => {
   const legacyRoot = new URL("../out/project/usaige/", import.meta.url);
   const html = await readFile(new URL("index.html", legacyRoot), "utf8");
   const manifest = JSON.parse(await readFile(new URL("update.json", legacyRoot), "utf8"));
-  const dmg = await readFile(new URL("usAIge-0.2.38-alpha.dmg", legacyRoot));
+  const dmg = await readFile(new URL("usAIge-0.2.39-alpha.dmg", legacyRoot));
   const digest = createHash("sha256").update(dmg).digest("hex");
 
   assert.match(
     html,
-    /https:\/\/pmrichq\.com\/project\/usaige\/usAIge-0\.2\.38-alpha\.dmg/,
+    /https:\/\/pmrichq\.com\/project\/usaige\/usAIge-0\.2\.39-alpha\.dmg/,
   );
   assert.deepEqual(
     { version: manifest.version, build: manifest.build, sha256: manifest.sha256 },
-    { version: "0.2.38", build: 63, sha256: digest },
+    { version: "0.2.39", build: 64, sha256: digest },
   );
   assert.equal(
     manifest.downloadURL,
-    "https://pmrichq.com/project/usaige/usAIge-0.2.38-alpha.dmg",
+    "https://pmrichq.com/project/usaige/usAIge-0.2.39-alpha.dmg",
   );
   // The signature covers version, build, and sha256, so the rewritten URL keeps it valid.
   const source = JSON.parse(await readFile(new URL("../public/update.json", import.meta.url), "utf8"));

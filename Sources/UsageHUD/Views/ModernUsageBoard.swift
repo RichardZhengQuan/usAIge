@@ -197,7 +197,25 @@ struct ModernUsageBoard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            if let installed = localToolStatus.installedTools {
+            if AppDistribution.isAppStore {
+                let entries = ModernToolList.readingEntries(settings.ordered(store.visibleSnapshots))
+                if case .stale = store.state {
+                    Label("Showing the last reading. Reconnecting…", systemImage: "clock.arrow.circlepath")
+                        .font(.callout).foregroundStyle(.secondary)
+                }
+                if entries.isEmpty {
+                    ModernCard {
+                        if store.state == .connecting {
+                            ProgressView("Checking usage…").controlSize(.small)
+                        } else {
+                            Text("Pair a compatible remote tool to see its usage here.", bundle: AppLanguage.resourceBundle)
+                                .font(.callout).foregroundStyle(.secondary)
+                        }
+                    }
+                } else {
+                    ForEach(entries) { entry in card(entry) }
+                }
+            } else if let installed = localToolStatus.installedTools {
                 let sections = ModernToolList.installedSections(
                     installed: installed, snapshots: store.visibleSnapshots, settings: settings,
                     editing: editing, status: localToolStatus.status(for:)
@@ -233,14 +251,15 @@ struct ModernUsageBoard: View {
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .task(id: detectionRevision) {
-            await localToolStatus.refreshInstallations()
+            if !AppDistribution.isAppStore { await localToolStatus.refreshInstallations() }
         }
     }
 
     // MARK: Cards
 
     private func card(_ entry: ModernToolEntry) -> some View {
-        let tool = AIToolDescriptor.descriptor(for: entry.id)
+        let tool = entry.limits.first.map { AIToolDescriptor.descriptor(for: $0) }
+            ?? AIToolDescriptor.descriptor(for: entry.id)
         let isShown = isToolShown(entry.id)
         let limits = editing ? entry.limits : entry.limits.filter { !settings.hiddenBucketIDs.contains($0.id) }
         let subtitle = entry.subtitle(for: limits, locale: locale)

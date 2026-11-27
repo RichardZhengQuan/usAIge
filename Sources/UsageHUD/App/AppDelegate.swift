@@ -29,11 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         showPanel: { [weak self] in self?.showLimits() },
         refresh: { [weak self] in self?.refresh() },
         openSettings: { [weak self] in self?.showSettings() },
-        checkForUpdates: { [weak self] in
-            guard let self else { return }
-            settingsNavigation.updateRowRequest = UUID()
-            Task { await updateController.checkForUpdates() }
-        }
+        checkForUpdates: { [weak self] in self?.checkForUpdatesFromMenu() }
     )
     private var screenObserver: NSObjectProtocol?
     private var whatsNewWindowController: WhatsNewWindowController?
@@ -64,8 +60,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         let configuredRelaySync = RelaySyncController()
         relaySync = configuredRelaySync
         settingsNavigation = SettingsNavigation()
-        let configuredLocalToolStatus = LocalToolStatusRegistry()
+        let configuredLocalToolStatus = AppDistribution.isAppStore
+            ? LocalToolStatusRegistry(detectInstallations: { [] })
+            : LocalToolStatusRegistry()
         localToolStatus = configuredLocalToolStatus
+        let remoteProvider = RemoteUsageProvider {
+            try await configuredRelaySync.refreshRemoteTools()
+        }
+        let configuredAgentStore: CodexAgentStore
+        if AppDistribution.isAppStore {
+            store = UsageStore(provider: remoteProvider, automaticRefreshInterval: 60)
+            configuredAgentStore = CodexAgentStore(sources: [])
+        } else {
+            (store, configuredAgentStore) = Self.localUsageAndAgents(status: configuredLocalToolStatus, remote: remoteProvider)
+        }
+        agentStore = configuredAgentStore
+        liveWork = LiveWorkMonitor(currentTasks: { configuredAgentStore.currentTasks() })
+        launchAtLogin = LaunchAtLoginController()
+        updateController = UpdateController()
+        usageLimitNotifications = UsageLimitNotificationController()
+        super.init()
+    }
+
+    private static func localUsageAndAgents(
+        status: LocalToolStatusRegistry, remote: RemoteUsageProvider
+    ) -> (UsageStore, CodexAgentStore) {
         let localProvider: any CodexUsageProviding
         let agentProvider: any CodexAgentProviding
         if CodexExecutableResolver.resolve() != nil {
@@ -84,28 +103,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
             localProvider = MissingCodexProvider()
             agentProvider = MissingCodexAgentProvider()
         }
-        let remoteProvider = RemoteUsageProvider {
-            try await configuredRelaySync.refreshRemoteTools()
-        }
-        store = UsageStore(provider: CompositeUsageProvider(
+        let store = UsageStore(provider: CompositeUsageProvider(
             local: localProvider,
-            throttled: LocalToolProviders.make(statusRegistry: configuredLocalToolStatus),
-            remote: remoteProvider
+            throttled: LocalToolProviders.make(statusRegistry: status),
+            remote: remote
         ))
         // Every rail row gets a session light: Codex through its app-server,
         // Claude Code, Cursor, and Grok Build through the files they keep.
-        let configuredAgentStore = CodexAgentStore(sources: [
+        let agents = CodexAgentStore(sources: [
             .init(toolID: .chatGPT, provider: agentProvider),
             .init(toolID: .claude, provider: ClaudeCodeAgentProvider()),
             .init(toolID: .cursor, provider: CursorAgentProvider()),
             .init(toolID: .grok, provider: GrokBuildAgentProvider()),
         ])
-        agentStore = configuredAgentStore
-        liveWork = LiveWorkMonitor(currentTasks: { configuredAgentStore.currentTasks() })
-        launchAtLogin = LaunchAtLoginController()
-        updateController = UpdateController()
-        usageLimitNotifications = UsageLimitNotificationController()
-        super.init()
+        return (store, agents)
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -259,13 +270,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
                     relaySync?.observeSession(phase, for: toolID)
                 }
             }
-        agentStore.start()
-        liveWork.start(includingProcesses: Self.branchesAreAvailable)
-        let codexAttentionMonitor = CodexAttentionMonitor { [weak self] toolID in
-            self?.agentStore.acknowledgeAttentionStates(for: toolID)
+        if !AppDistribution.isAppStore {
+            agentStore.start()
+            let codexAttentionMonitor = CodexAttentionMonitor { [weak self] toolID in
+                self?.agentStore.acknowledgeAttentionStates(for: toolID)
+            }
+            codexAttentionMonitor.start()
+            self.codexAttentionMonitor = codexAttentionMonitor
         }
-        codexAttentionMonitor.start()
-        self.codexAttentionMonitor = codexAttentionMonitor
+        liveWork.start(includingProcesses: Self.branchesAreAvailable && !AppDistribution.isAppStore)
         updateController.start()
         let arguments = ProcessInfo.processInfo.arguments
         if arguments.contains("--show-branches") {
@@ -446,6 +459,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         }
     }
 
+    private func checkForUpdatesFromMenu() {
+        if AppDistribution.isAppStore {
+            let updatesPage = URL(string: "macappstore://showUpdatesPage")!
+            if !NSWorkspace.shared.open(updatesPage) {
+                let productPage = URL(string: "https://apps.apple.com/app/id6838612177")!
+                NSWorkspace.shared.open(productPage)
+            }
+            return
+        }
+        settingsNavigation.updateRowRequest = UUID()
+        Task { await updateController.checkForUpdates() }
+    }
+
     func showWhatsNew() {
         let controller: WhatsNewWindowController
         if let whatsNewWindowController {
@@ -497,6 +523,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
 
     func showBranches(front: PaperweightID? = nil) {
         guard #available(macOS 14.0, *) else { return }
+        if AppDistribution.isAppStore, front == nil {
+            showMainWindow()
+            return
+        }
         presentMainWindow(destination: front == nil ? .worktrees : .resources, front: front)
     }
 
@@ -506,7 +536,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     }
 
     func showCleanup() {
-        guard #available(macOS 14.0, *) else { return }
+        guard !AppDistribution.isAppStore, #available(macOS 14.0, *) else { return }
         presentMainWindow(destination: .cleanup)
     }
 
@@ -518,7 +548,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     /// Settings can re-read workspace data without opening a main window or
     /// starting the window's visibility-driven polling.
     func refreshWorkspace() {
-        guard #available(macOS 14.0, *) else { return }
+        guard !AppDistribution.isAppStore, #available(macOS 14.0, *) else { return }
         if let controller = branchesWindowController as? BranchesWindowController {
             // Reuse the operation owner even when hidden. Its store defers
             // refresh commands while an authorized cleanup is running.
@@ -539,7 +569,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     }
 
     func addWorkspaceFolder() {
-        guard #available(macOS 14.0, *), let path = WorkspaceFolderAccess.shared.chooseFolder() else { return }
+        guard !AppDistribution.isAppStore, #available(macOS 14.0, *),
+              let path = WorkspaceFolderAccess.shared.chooseFolder() else { return }
         if let controller = branchesWindowController as? BranchesWindowController {
             controller.addSelectedFolder(path)
         } else {

@@ -356,7 +356,7 @@ struct HUDSettingsView: View {
 
             // Modern rescans from Storage, Branches and Worktrees, and adds
             // folders from Branches and Worktrees.
-            if interfaceStyle == .classic {
+            if !AppDistribution.isAppStore && interfaceStyle == .classic {
             Section(localized("Workspace")) {
                 LabeledContent(localized("Repository data")) {
                     Button(localized("Read Everything Again"), action: refreshWorkspace)
@@ -372,10 +372,17 @@ struct HUDSettingsView: View {
             Section {
                 pageLink("Send Feedback", destination: .feedback)
 
-                softwareUpdateRow
+                if AppDistribution.isAppStore {
+                    LabeledContent(localized("Software updates"), value: localized("Managed by the App Store"))
+                } else {
+                    softwareUpdateRow
+                }
 
                 HStack {
                     Link(localized("About usAIge"), destination: Self.websiteURL)
+                    if AppDistribution.isAppStore {
+                        Link(localized("Privacy Policy"), destination: URL(string: "https://pmrichq.com/project/usaige/#privacy")!)
+                    }
                     Spacer()
                     Button(localized("Quit usAIge")) {
                         NSApplication.shared.terminate(nil)
@@ -385,15 +392,17 @@ struct HUDSettingsView: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text(localized("More"))
                     Spacer()
-                    let isModern = interfaceStyle == .modern
-                    Button(localized(isModern ? "Something I like" : "Something new")) {
-                        interfaceStyle = isModern ? .classic : .modern
+                    if !AppDistribution.isAppStore {
+                        let isModern = interfaceStyle == .modern
+                        Button(localized(isModern ? "Something I like" : "Something new")) {
+                            interfaceStyle = isModern ? .classic : .modern
+                        }
+                        .buttonStyle(.link)
+                        .font(.body)
+                        .help(localized(isModern ? "Switch to Classic" : "Switch to Modern"))
+                        .accessibilityHint(localized(isModern ? "Switch to Classic" : "Switch to Modern"))
+                        .accessibilityIdentifier("settings.switchStyle")
                     }
-                    .buttonStyle(.link)
-                    .font(.body)
-                    .help(localized(isModern ? "Switch to Classic" : "Switch to Modern"))
-                    .accessibilityHint(localized(isModern ? "Switch to Classic" : "Switch to Modern"))
-                    .accessibilityIdentifier("settings.switchStyle")
                 }
                 .textCase(nil)
             }

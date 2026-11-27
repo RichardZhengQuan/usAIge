@@ -37,7 +37,9 @@ struct MainRootView: View {
     static let modernGroups: [(title: String?, pages: [ModernPage])] = [
         ("usAIge", [.overview]),
         ("AI tools", [.usage]),
-        ("Running", [.thisMac, .memory, .storage, .clean, .branches, .worktrees]),
+        ("Running", AppDistribution.isAppStore
+            ? [.thisMac, .memory, .storage]
+            : [.thisMac, .memory, .storage, .clean, .branches, .worktrees]),
         ("Devices", [.devices]),
     ]
 
@@ -65,7 +67,7 @@ struct MainRootView: View {
     var body: some View {
         NavigationSplitView {
             Group {
-                if interfaceStyle == .modern {
+                if AppDistribution.isAppStore || interfaceStyle == .modern {
                     List(selection: modernSelection) {
                         // Grouped like System Settings: the overview, AI
                         // tools, running resources, then devices. A native
@@ -145,7 +147,7 @@ struct MainRootView: View {
         } detail: {
             if presentation.selectedSection == .settings, let settingsContent {
                 settingsContent.navigationTitle("Settings")
-            } else if interfaceStyle == .modern {
+            } else if AppDistribution.isAppStore || interfaceStyle == .modern {
                 modernPage
             } else if presentation.selectedSection == .clean {
                 CleanPage(store: store, presentation: presentation)
@@ -233,7 +235,8 @@ struct MainRootView: View {
         case .usage:
             ModernUsagePage(usageStore: usageStore, settings: settings, localToolStatus: localToolStatus,
                             connectContent: connectContent, liveWork: liveWork,
-                            openBranches: { presentation.open(.branches) }, openSettings: openSettings)
+                            openBranches: AppDistribution.isAppStore ? nil : { presentation.open(.branches) },
+                            openSettings: openSettings)
                 .navigationTitle("Usage")
         case .thisMac:
             ThisMacPage(liveWork: liveWork)
@@ -479,7 +482,15 @@ private struct ModernUsagePage: View {
                 }
             }
             Spacer(minLength: 12)
-            if editing {
+            if AppDistribution.isAppStore {
+                if let usageStore {
+                    Button("Refresh", systemImage: "arrow.clockwise") { Task { await usageStore.refresh() } }
+                }
+                if connectContent != nil {
+                    Button("Connect AI Tool…", systemImage: "plus") { connecting = true }
+                        .help("Pair a remote AI tool with a one-time code")
+                }
+            } else if editing {
                 Button {
                     guard let usageStore, !detecting else { return }
                     Task {
@@ -553,10 +564,12 @@ private struct ModernOverviewPage: View {
                            idealWidth: minimumResourceCardWidth * 2 + 14, maxWidth: .infinity)
                     VStack(alignment: .leading, spacing: 14) { resourceCards }
                 }
-                Grid(horizontalSpacing: 14) {
-                    GridRow {
-                        workCard(.branches, board: board.only(.branches))
-                        workCard(.worktrees, board: board.only(.worktrees))
+                if !AppDistribution.isAppStore {
+                    Grid(horizontalSpacing: 14) {
+                        GridRow {
+                            workCard(.branches, board: board.only(.branches))
+                            workCard(.worktrees, board: board.only(.worktrees))
+                        }
                     }
                 }
             }
@@ -646,12 +659,15 @@ private struct ModernToolCards: View {
                                 .foregroundStyle(.tertiary)
                         }
                         if let lowest = entries.min(by: { tightness($0.snapshot) < tightness($1.snapshot) }) {
-                            figure(tool: lowest.tool, snapshot: lowest.snapshot, toolCount: entries.count)
+                            figure(snapshot: lowest.snapshot, toolCount: entries.count)
                             VStack(spacing: 0) {
                                 ForEach(entries) { row($0) }
                             }
                         } else {
-                            Text("No usage readings yet. Choose Edit on the Usage page to find or connect tools.")
+                            Text(LocalizedStringKey(AppDistribution.isAppStore
+                                ? "Connect a remote AI tool on the Usage page."
+                                : "No usage readings yet. Choose Edit on the Usage page to find or connect tools."),
+                                 bundle: AppLanguage.resourceBundle)
                                 .font(.callout)
                                 .foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -682,7 +698,7 @@ private struct ModernToolCards: View {
     /// The limit closest to running out, across every tool: what's left,
     /// which limit and window it is, when it resets, and why it's the one
     /// shown.
-    private func figure(tool: AIToolID, snapshot: QuotaSnapshot, toolCount: Int) -> some View {
+    private func figure(snapshot: QuotaSnapshot, toolCount: Int) -> some View {
         let window = tightestWindow(snapshot)
         let severity = QuotaSeverity(remainingPercent: window.remainingPercent)
         return VStack(alignment: .leading, spacing: 3) {
@@ -694,7 +710,7 @@ private struct ModernToolCards: View {
                     .contentTransition(.numericText())
                 Text("left").font(.title3.weight(.medium)).foregroundStyle(.secondary)
             }
-            Text("\(AIToolDescriptor.descriptor(for: tool).name) · \(snapshot.displayName) · \(window.limitName)")
+            Text("\(AIToolDescriptor.descriptor(for: snapshot).name) · \(snapshot.displayName) · \(window.limitName)")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
@@ -713,7 +729,7 @@ private struct ModernToolCards: View {
     }
 
     private func row(_ entry: ToolEntry) -> some View {
-        let tool = AIToolDescriptor.descriptor(for: entry.tool)
+        let tool = AIToolDescriptor.descriptor(for: entry.snapshot)
         let caption = ([entry.snapshot.displayName + (entry.others > 0 ? " · +\(entry.others) more" : "")]
             + [ResetCreditText.count(entry.credits)].compactMap { $0 }).joined(separator: " · ")
         return HStack(alignment: .center, spacing: 12) {
@@ -907,11 +923,12 @@ private struct ModernStorageSummary: View {
         let now = Date()
         let board = BranchesBoard.make(snapshot: store.snapshot, now: now)
         let disk = store.diskSpace
-        let storage = store.workspaceIsLocked ? RailPaperweightData.storage(disk) : PaperweightData.storage(
+        let showsWorkspace = !AppDistribution.isAppStore && !store.workspaceIsLocked
+        let storage = !showsWorkspace ? RailPaperweightData.storage(disk) : PaperweightData.storage(
             disk: disk, board: board, toolStorage: store.toolStorage,
             isMeasuring: store.isMeasuringToolStorage || !store.hasMeasuredToolStorage
         )
-        let freeable = store.workspaceIsLocked ? 0 : ClearSelection(items: board.safeToClear, now: now).bytes(from: board.safeToClear)
+        let freeable = showsWorkspace ? ClearSelection(items: board.safeToClear, now: now).bytes(from: board.safeToClear) : 0
         ModernSummaryCard(
             page: .storage,
             value: disk.map { RailResourceText.freeSpace($0.availableBytes) } ?? "–",

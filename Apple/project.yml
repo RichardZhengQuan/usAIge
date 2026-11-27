@@ -11,9 +11,9 @@ options:
 settings:
   base:
     CODE_SIGN_STYLE: Automatic
-    CURRENT_PROJECT_VERSION: 62
+    CURRENT_PROJECT_VERSION: 64
     DEVELOPMENT_TEAM: Q66R79SK5A
-    MARKETING_VERSION: 0.2.37
+    MARKETING_VERSION: 0.2.39
     SWIFT_VERSION: 6.0
   configs:
     Debug:
@@ -28,6 +28,8 @@ targets:
     deploymentTarget: "18.0"
     sources:
       - path: ../iOS/App
+      - path: Config/PrivacyInfo.xcprivacy
+        buildPhase: resources
       - path: ../iOS/Shared
     settings:
       base:
@@ -83,6 +85,8 @@ targets:
     deploymentTarget: "10.0"
     sources:
       - path: WatchApp
+      - path: Config/PrivacyInfo.xcprivacy
+        buildPhase: resources
       - path: WatchWidget/UsageComplication.swift
       - path: Shared
       - path: ../iOS/Shared/Watch

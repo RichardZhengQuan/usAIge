@@ -197,9 +197,9 @@ The packaged application includes the custom usAIge icon in Finder, the Dock, Sp
 
 ## Install the public alpha
 
-Download `usAIge-0.2.38-alpha.dmg` and its checksum from the website. Open the disk image, then drag `usAIge.app` onto the Applications shortcut.
+Download `usAIge-0.2.39-alpha.dmg` and its checksum from the website. Open the disk image, then drag `usAIge.app` onto the Applications shortcut.
 
-In 0.2.38, choose **Check for Updates** from the menu bar to open usAIge Settings and start a check immediately. The **Software updates** row scrolls into view and shows the result. Use **⌘1–⌘9** to switch pages.
+The floating Mac panel is narrower, leaving more room for your work while keeping quota labels and reset times in view. Choose **Check for Updates** from the menu bar to open usAIge Settings and start a check immediately. The **Software updates** row scrolls into view and shows the result. Use **⌘1–⌘9** to switch pages.
 
 This alpha is ad-hoc signed and is not notarized because the project does not yet have a Developer ID Application certificate. On first launch:
 
@@ -213,7 +213,7 @@ To build and verify the installer locally:
 
 ```bash
 scripts/package-dmg.sh
-(cd dist && shasum -a 256 -c usAIge-0.2.38-alpha.dmg.sha256)
+(cd dist && shasum -a 256 -c usAIge-0.2.39-alpha.dmg.sha256)
 ```
 
 For headless packaging, reuse the layout from a trusted previous installer:

@@ -1,19 +1,19 @@
 {
-  "build" : 63,
-  "downloadURL" : "https://pmrichq.com/project/usaige/usAIge-0.2.38-alpha.dmg",
+  "build" : 64,
+  "downloadURL" : "https://pmrichq.com/project/usaige/usAIge-0.2.39-alpha.dmg",
   "minimumSystemVersion" : "11.0",
   "releaseNotes" : {
-    "headline" : "Check for updates in usAIge Settings",
+    "headline" : "A narrower floating panel",
     "highlights" : [
       {
-        "detail" : "The Software updates row scrolls into view and shows progress, the update result, and any available update.",
-        "systemImage" : "arrow.down.circle",
-        "title" : "See the update result in Settings"
+        "detail" : "The panel uses smaller side margins and expands to fit longer quota labels.",
+        "systemImage" : "sidebar.right",
+        "title" : "More room beside your work"
       }
     ],
-    "summary" : "Choose Check for Updates from the macOS menu bar to open usAIge Settings and start a check immediately."
+    "summary" : "The floating Mac panel is narrower, leaving more room for your work while keeping quota labels and reset times in view."
   },
-  "sha256" : "080b2c8cb77f90a6b12ff7746dba5ff881521106ffcde7880b1b1a5df06ba132",
-  "signature" : "bzMmGuzcftQo9dCqmuy27+GWnJimGKr91s4KheNaiRWj7CcVzo3iwuxU0gPI+MY076sGJin0eNJnNcEP70JmCQ==",
-  "version" : "0.2.38"
+  "sha256" : "03638fe48945b498a213f5b89a9ba291caeb605c38b83034158a377feb84bb71",
+  "signature" : "f0KD59cwJrmUCUMjtqnAqDkz4XbUXKRf4OV1IIL7J3SyWI4++DNcV7zbCjNcjz1jahj6cD0EQYJ1OaUkKpS4DA==",
+  "version" : "0.2.39"
 }

@@ -1,14 +1,14 @@
 {
-  "version": "0.2.38",
-  "build": 63,
+  "version": "0.2.39",
+  "build": 64,
   "releaseNotes": {
-    "headline": "Check for updates in usAIge Settings",
-    "summary": "Choose Check for Updates from the macOS menu bar to open usAIge Settings and start a check immediately.",
+    "headline": "A narrower floating panel",
+    "summary": "The floating Mac panel is narrower, leaving more room for your work while keeping quota labels and reset times in view.",
     "highlights": [
       {
-        "title": "See the update result in Settings",
-        "detail": "The Software updates row scrolls into view and shows progress, the update result, and any available update.",
-        "systemImage": "arrow.down.circle"
+        "title": "More room beside your work",
+        "detail": "The panel uses smaller side margins and expands to fit longer quota labels.",
+        "systemImage": "sidebar.right"
       }
     ]
   }

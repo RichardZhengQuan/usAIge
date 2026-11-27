@@ -55,6 +55,16 @@ struct ModernResourcePage: View {
                         memoryContent(PaperweightData.memory(summary: summary, running: board.running, systemUsage: memoryUsage),
                                       board: board, now: now)
                     }
+                } else if AppDistribution.isAppStore {
+                    let disk = store.diskSpace
+                    VStack(alignment: .leading, spacing: 24) {
+                        heading("Storage")
+                        figureCard(
+                            value: disk.map { BoardText.bytes($0.availableBytes) } ?? "–",
+                            unit: disk.map { AppLanguage.format("free of %@", locale: locale, BoardText.bytes($0.totalBytes)) } ?? "",
+                            configuration: RailPaperweightData.storage(disk)
+                        )
+                    }
                 } else {
                     VStack(alignment: .leading, spacing: 24) {
                         storageContent(storage, board: board, picks: picks, now: now)

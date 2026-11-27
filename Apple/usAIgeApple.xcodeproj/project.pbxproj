@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		941D892788D1499181BB8A63 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = F83EE9C0A1214C2DBFA20118 /* PrivacyInfo.xcprivacy */; };
+		33B61C1D8117459E810889B1 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = F83EE9C0A1214C2DBFA20118 /* PrivacyInfo.xcprivacy */; };
 		94CCC5DCD320980D67369784 /* ResetCreditBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18951723002C249225D6C684 /* ResetCreditBadge.swift */; };
 		AA6C2E3C6E3F8CE9D1D1FCDA /* ResetCreditBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18951723002C249225D6C684 /* ResetCreditBadge.swift */; };
 		882281C5C7AF41E8FB408F85 /* ResetCreditBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18951723002C249225D6C684 /* ResetCreditBadge.swift */; };
@@ -164,6 +166,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		F83EE9C0A1214C2DBFA20118 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; name = PrivacyInfo.xcprivacy; path = Config/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		18951723002C249225D6C684 /* ResetCreditBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResetCreditBadge.swift; sourceTree = "<group>"; };
 		E7CFD9CA3807FCCE5D4EA106 /* DemoWidgetCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoWidgetCache.swift; sourceTree = "<group>"; };
 		7B2BB28DFC93BA486F1AF99C /* ToolMarks.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = ToolMarks.xcassets; sourceTree = "<group>"; };
@@ -316,6 +319,7 @@
 		75A6174498D1E51B89EC2226 = {
 			isa = PBXGroup;
 			children = (
+				F83EE9C0A1214C2DBFA20118 /* PrivacyInfo.xcprivacy */,
 				B0CF516B8F40C4FE843B7AFB /* GPTUsage-watchOS */,
 				E027F8CB3936461A62B41354 /* Shared */,
 				00024D827157D2E435F712B0 /* WatchApp */,
@@ -569,6 +573,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				941D892788D1499181BB8A63 /* PrivacyInfo.xcprivacy in Resources */,
 				F66B6566D245E0DE30F7DFF2 /* ToolMarks.xcassets in Resources */,
 				4EF9FC59146C8FF72A7C9744 /* Assets.xcassets in Resources */,
 			);
@@ -578,6 +583,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				33B61C1D8117459E810889B1 /* PrivacyInfo.xcprivacy in Resources */,
 				951013F64B928C96AC278EE8 /* ToolMarks.xcassets in Resources */,
 				A5C0D3E4F60718293A4B5C6D /* Assets.xcassets in Resources */,
 				D1C0A7E20260719000000001 /* WatchAppIcon.png in Resources */,
@@ -810,7 +816,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 62;
+				CURRENT_PROJECT_VERSION = 64;
 				DEVELOPMENT_TEAM = Q66R79SK5A;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -830,7 +836,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				MARKETING_VERSION = 0.2.37;
+				MARKETING_VERSION = 0.2.39;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -897,7 +903,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 62;
+				CURRENT_PROJECT_VERSION = 64;
 				DEVELOPMENT_TEAM = Q66R79SK5A;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
@@ -911,7 +917,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				MARKETING_VERSION = 0.2.37;
+				MARKETING_VERSION = 0.2.39;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
