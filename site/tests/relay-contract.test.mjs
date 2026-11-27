@@ -469,6 +469,27 @@ test("refreshing an APNs token keeps the saved notification preference", async (
   assert.equal(update[2], null);
 });
 
+test("device registration validates push type and keeps widget rows out of alert delivery", async () => {
+  let update;
+  const db = scriptedDB({
+    "SELECT * FROM relay_channels": openChannel,
+    "SELECT * FROM relay_devices WHERE channel_id = ? AND read_token_hash": await phoneDevice(),
+    "UPDATE relay_devices SET apns_token": bindings => { update = bindings; return { meta: { changes: 1 } }; },
+  });
+  const register = extra => handleRelayRequest(new Request("https://relay.example/api/v1/channels/channel-1/devices/phone-1", {
+    method: "PUT",
+    headers: { authorization: "Bearer usg_ios_secret", "content-type": "application/json" },
+    body: JSON.stringify({ apnsToken: "ab".repeat(32), environment: "sandbox", ...extra }),
+  }), { DB: db }, noopContext);
+  for (const pushType of ["alert", "", null, 1]) assert.equal((await register({ pushType })).status, 400);
+  assert.equal((await register({ pushType: "widgets", sessionNotificationsEnabled: true })).status, 400);
+  assert.equal(update, undefined);
+  assert.equal((await register({ pushType: "widgets" })).status, 200);
+  assert.deepEqual(update.slice(2, 4), [0, "widgets"]);
+  assert.equal((await register({})).status, 200);
+  assert.deepEqual(update.slice(2, 4), [null, "background"]);
+});
+
 test("session events dated in the future are stamped with arrival time", async () => {
   let stored;
   const db = scriptedDB({
