@@ -22,7 +22,7 @@ final class HUDPanel: NSPanel {
 
     init(contentView: NSView) {
         super.init(
-            contentRect: CGRect(x: 0, y: 0, width: 292, height: 260),
+            contentRect: CGRect(origin: .zero, size: HUDMetrics.messageSize),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
