@@ -65,8 +65,15 @@ targets:
         PRODUCT_NAME: UsageWidget
         SKIP_INSTALL: true
         TARGETED_DEVICE_FAMILY: "1,2"
+      configs:
+        Debug:
+          APS_ENVIRONMENT: development
+        Release:
+          APS_ENVIRONMENT: production
     attributes:
       SystemCapabilities:
+        com.apple.Push:
+          enabled: 1
         com.apple.ApplicationGroups.iOS:
           enabled: 1
 

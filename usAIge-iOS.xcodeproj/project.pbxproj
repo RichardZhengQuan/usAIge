@@ -238,6 +238,9 @@
 					A0010000000000000000000D = {
 						CreatedOnToolsVersion = 26.3;
 						SystemCapabilities = {
+							com.apple.Push = {
+								enabled = 1;
+							};
 							com.apple.ApplicationGroups.iOS = {
 								enabled = 1;
 							};
@@ -512,6 +515,7 @@
 		A00100000000000000000026 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				APS_ENVIRONMENT = development;
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = iOS/Configuration/UsageWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
@@ -541,6 +545,7 @@
 		A00100000000000000000027 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				APS_ENVIRONMENT = production;
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = iOS/Configuration/UsageWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;

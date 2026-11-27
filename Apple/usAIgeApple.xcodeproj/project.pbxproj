@@ -499,6 +499,9 @@
 					BA8D1B7D2B1AE5246E8FFD7A = {
 						ProvisioningStyle = Automatic;
 						SystemCapabilities = {
+							com.apple.Push = {
+								enabled = 1;
+							};
 							com.apple.ApplicationGroups.iOS = {
 								enabled = 1;
 							};
@@ -754,6 +757,7 @@
 		2CF70E3786D05F27581975D6 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				APS_ENVIRONMENT = production;
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = "$(SRCROOT)/../iOS/Configuration/UsageWidget.entitlements";
 				INFOPLIST_FILE = "$(SRCROOT)/../iOS/Configuration/UsageWidget-Info.plist";
@@ -921,6 +925,7 @@
 		54E9A933D4EF64B50E25A44B /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				APS_ENVIRONMENT = development;
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = "$(SRCROOT)/../iOS/Configuration/UsageWidget.entitlements";
 				INFOPLIST_FILE = "$(SRCROOT)/../iOS/Configuration/UsageWidget-Info.plist";

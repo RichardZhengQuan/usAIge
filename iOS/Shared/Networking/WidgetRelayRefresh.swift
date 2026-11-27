@@ -54,3 +54,52 @@ struct WidgetRelayRefresh: Sendable {
         }
     }
 }
+
+@available(iOS 26, *)
+enum WidgetPushRegistration {
+    private static let tokenKey = "usAIge.widget.pushToken"
+    private static var defaults: UserDefaults? { UserDefaults(suiteName: SharedAppGroup.identifier) }
+
+    static func save(_ token: Data) {
+        defaults?.set(token.map { String(format: "%02x", $0) }.joined(), forKey: tokenKey)
+    }
+
+    static func registerAll() async {
+        guard defaults?.string(forKey: tokenKey) != nil,
+              let states = try? RelayConnectionStore().load() else { return }
+        await withTaskGroup(of: Void.self) { group in
+            for connection in states.compactMap(\.widgetConnection) {
+                group.addTask { await register(for: connection) }
+            }
+        }
+    }
+
+    static func register(for connection: RelayConnection, client: RelayClient = .init(), force: Bool = false) async {
+        guard let defaults, let token = defaults.string(forKey: tokenKey) else { return }
+        let registeredKey = "usAIge.widget.registered.\(connection.deviceID.uuidString)"
+        if force { defaults.removeObject(forKey: registeredKey) }
+        guard defaults.string(forKey: registeredKey) != token else { return }
+        #if DEBUG
+        let environment = "sandbox"
+        #else
+        let environment = "production"
+        #endif
+        do {
+            guard let reader = try KeychainTokenVault.widget.token(for: connection.channelID) else { return }
+            do {
+                try await client.registerAPNs(connection: connection, token: reader, apnsToken: token,
+                                              environment: environment, sessionNotificationsEnabled: false, pushType: .widgets)
+            } catch RelayClientError.unauthorized {
+                try RelaySharedState().discardWidgetToken(reader, for: connection.channelID)
+                throw RelayClientError.unauthorized
+            }
+            defaults.set(token, forKey: registeredKey)
+            // A second process may have received a rotation while this PUT was in flight.
+            if token != defaults.string(forKey: tokenKey) {
+                await register(for: connection, client: client)
+            }
+        } catch {
+            WidgetRelayRefresh.logger.error("Widget push registration failed: \(String(describing: type(of: error)), privacy: .public)")
+        }
+    }
+}
