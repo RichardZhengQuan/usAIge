@@ -105,7 +105,7 @@ public struct QuotaSnapshot: Codable, Equatable, Hashable, Identifiable, Sendabl
     public let id: String
     public let limitID: String
     public let toolID: UUID
-    public let toolName: String
+    public internal(set) var toolName: String
     public let displayName: String
     public let remainingPercent: Double
     public let resetAt: Date?

@@ -79,6 +79,7 @@ targets:
       - path: WatchWidget/UsageComplication.swift
       - path: Shared
       - path: ../iOS/Shared/Watch
+      - path: ../iOS/Shared/Persistence/CoordinatedFile.swift
       - path: ../iOS/Shared/Modern
       - path: ../iOS/Shared/ToolMarks.xcassets
       - path: ../iOS/App/Assets.xcassets
@@ -107,6 +108,7 @@ targets:
       - path: WatchWidget
       - path: Shared
       - path: ../iOS/Shared/Watch
+      - path: ../iOS/Shared/Persistence/CoordinatedFile.swift
       - path: ../iOS/Shared/Modern
       - path: ../iOS/Shared/ToolMarks.xcassets
     settings:

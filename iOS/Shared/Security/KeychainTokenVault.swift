@@ -24,8 +24,13 @@ public enum KeychainTokenVaultError: Error, Equatable, LocalizedError, Sendable 
 }
 
 /// Stores remote endpoint bearer tokens outside preferences and shared caches.
-/// Tokens stay app-private; the widget consumes only sanitized quota snapshots.
+/// The phone's pairing token stays private. The widget shares only its own read credential.
 public struct KeychainTokenVault: TokenVault, Sendable {
+    static let widget = Self(
+        service: "com.richardq.usaige.relay.widget",
+        accessGroup: SharedAppGroup.identifier
+    )
+
     public let service: String
     public let accessGroup: String?
 
