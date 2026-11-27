@@ -102,40 +102,40 @@ enum BackgroundRefreshCoordinator {
         await model?.openSessionNotifications(channelID: channelID, eventID: eventID)
     }
 
-    static func register() {
-        BGTaskScheduler.shared.register(forTaskWithIdentifier: taskIdentifier, using: nil) { task in
-            guard let refreshTask = task as? BGAppRefreshTask else {
-                task.setTaskCompleted(success: false)
-                return
-            }
+    nonisolated static func register() {
+        // A nil queue tells iOS to deliver launches on its own background queue.
+        BGTaskScheduler.shared.register(
+            forTaskWithIdentifier: taskIdentifier,
+            using: nil,
+            launchHandler: handleLaunch
+        )
+    }
 
-            // iOS may kill the process as soon as the expiration handler
-            // returns, so the task must be completed there and then, and the
-            // normal path must not complete it a second time.
-            let completion = BackgroundTaskCompletion(refreshTask)
-            let work = Task { @MainActor in
-                guard let model else {
-                    // Keep the chain alive even when there is no model to
-                    // refresh with; otherwise background refresh silently
-                    // stops until the app is next backgrounded by hand.
-                    schedule(afterMinutes: defaultRefreshIntervalMinutes)
-                    completion.complete(success: false)
-                    return
-                }
-                await model.start()
-                let succeeded = await model.refreshDueTools(forceWhenCacheIsEmpty: true)
-                schedule(afterMinutes: model.minimumRefreshIntervalMinutes)
-                completion.complete(success: succeeded)
-            }
-            refreshTask.expirationHandler = {
-                work.cancel()
-                // The next opportunity must already be booked before the
-                // system takes this one away.
+    nonisolated static func handleLaunch(_ task: any BackgroundTaskCompleting) {
+        guard let refreshTask = task as? any BackgroundRefreshTask else {
+            task.setTaskCompleted(success: false)
+            return
+        }
+        let completion = BackgroundTaskCompletion(refreshTask)
+        let work = Task { @MainActor in
+            guard let model else {
+                // Keep background refresh scheduled even before a model is available.
                 schedule(afterMinutes: defaultRefreshIntervalMinutes)
                 completion.complete(success: false)
-                Task { @MainActor in
-                    model?.cancelRefresh()
-                }
+                return
+            }
+            await model.start()
+            let succeeded = await model.refreshDueTools(forceWhenCacheIsEmpty: true)
+            schedule(afterMinutes: model.minimumRefreshIntervalMinutes)
+            completion.complete(success: succeeded)
+        }
+        refreshTask.expirationHandler = { @Sendable in
+            work.cancel()
+            // iOS may suspend the app as soon as this callback returns.
+            schedule(afterMinutes: defaultRefreshIntervalMinutes)
+            completion.complete(success: false)
+            Task { @MainActor in
+                model?.cancelRefresh()
             }
         }
     }
@@ -154,14 +154,26 @@ enum BackgroundRefreshCoordinator {
     }
 }
 
+protocol BackgroundTaskCompleting: AnyObject {
+    func setTaskCompleted(success: Bool)
+}
+
+extension BGTask: BackgroundTaskCompleting {}
+
+protocol BackgroundRefreshTask: BackgroundTaskCompleting {
+    var expirationHandler: (() -> Void)? { get set }
+}
+
+extension BGAppRefreshTask: BackgroundRefreshTask {}
+
 /// Completes a background task exactly once, whichever of the refresh and
 /// the expiration handler gets there first.
 private final class BackgroundTaskCompletion: @unchecked Sendable {
-    private let task: BGTask
+    private let task: any BackgroundTaskCompleting
     private let lock = NSLock()
     private var isCompleted = false
 
-    init(_ task: BGTask) {
+    init(_ task: any BackgroundTaskCompleting) {
         self.task = task
     }
 
