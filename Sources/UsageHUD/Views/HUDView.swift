@@ -728,8 +728,9 @@ extension View {
 }
 
 enum HUDMetrics {
-    static let railWidth: CGFloat = 160
-    static let horizontalInset: CGFloat = 14
+    // Two standard 44-point reset badges, their 8-point gap, and the side insets.
+    static let railWidth: CGFloat = 112
+    static let horizontalInset: CGFloat = 8
 
     static func railWidth(for textSize: HUDTextSize, labelWidth: CGFloat = 0,
                           maximumWidth: CGFloat = .greatestFiniteMagnitude) -> CGFloat {

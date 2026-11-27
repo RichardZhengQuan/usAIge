@@ -18,7 +18,7 @@ struct LegacyHUDView: View {
     private var snapshots: [QuotaSnapshot] { settings.ordered(availableSnapshots) }
     private var desiredSize: CGSize {
         // A legacy row places its icon beside the title and percentage.
-        let naturalWidth = max(ceil(216 * settings.textSize.factor), labelWidth + 62)
+        let naturalWidth = max(ceil(160 * settings.textSize.factor), labelWidth + 62)
         let maximumWidth = (screenState.visibleWidth - 2 * PanelPositioner.inset) / settings.scale
         let maximumHeight = HUDMetrics.maximumRailHeight(visibleHeight: screenState.visibleHeight, scale: settings.scale)
         let rowsHeight = HUDMetrics.railHeight(
