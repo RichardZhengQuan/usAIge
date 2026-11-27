@@ -90,7 +90,7 @@ targets:
       - path: ../iOS/Shared/Modern
       - path: ../iOS/Shared/ToolMarks.xcassets
       - path: ../iOS/App/Assets.xcassets
-      - path: ../iOS/App/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+      - path: ../iOS/App/Assets.xcassets/AppIcon.appiconset/WatchAppIcon.png
         buildPhase: resources
     settings:
       base:
