@@ -71,9 +71,23 @@ struct UsageTimelineProvider: TimelineProvider {
         completion(UsageTimelineEntry(date: Date(), envelope: envelope))
     }
 
-    func getTimeline(in context: Context, completion: @escaping (Timeline<UsageTimelineEntry>) -> Void) {
-        let now = Date()
-        let envelope = try? cache.load()
+    func getTimeline(in context: Context, completion: @escaping @Sendable (Timeline<UsageTimelineEntry>) -> Void) {
+        Task {
+            var envelope = try? cache.load()
+            let stale = envelope?.tools.isEmpty != false || envelope?.tools.contains { $0.isStale(at: Date()) } == true
+            if stale {
+                let store = WatchRelayCredentialStore()
+                if let credentials = try? store.load(), !credentials.isEmpty {
+                    if let (_, saved) = try? await WatchRelaySync.refresh(credentials, cache: cache, store: store, client: .complication) {
+                        envelope = saved ?? (try? cache.load()) ?? envelope
+                    }
+                }
+            }
+            completion(timeline(envelope: envelope, now: Date()))
+        }
+    }
+
+    private func timeline(envelope: WatchUsageSnapshotEnvelope?, now: Date) -> Timeline<UsageTimelineEntry> {
         let entry = UsageTimelineEntry(date: now, envelope: envelope)
         let scheduled = now.addingTimeInterval(envelope == nil ? 5 * 60 : 15 * 60)
         let resetRefresh = entry.selectedLimit?.resetAt
@@ -85,7 +99,7 @@ struct UsageTimelineProvider: TimelineProvider {
         if let staleDate = entry.selectedLimitStaleDate {
             entries.append(UsageTimelineEntry(date: staleDate, envelope: envelope))
         }
-        completion(Timeline(entries: entries, policy: .after(refreshAt)))
+        return Timeline(entries: entries, policy: .after(refreshAt))
     }
 }
 

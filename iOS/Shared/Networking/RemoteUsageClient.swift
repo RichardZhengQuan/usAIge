@@ -136,49 +136,49 @@ public struct RelayConnection: Codable, Equatable, Sendable {
 
 public struct RelayConnectionState: Codable, Equatable, Sendable {
     public let connection: RelayConnection
-    public let snapshots: [QuotaSnapshot]
-    public let serverReceivedAt: Date?
-    public let cacheSavedAt: Date?
-    public let etag: String?
+    public var snapshots: [QuotaSnapshot]
+    public var serverReceivedAt: Date?
+    public var cacheSavedAt: Date?
+    public var etag: String?
+    public var widgetDeviceID: UUID?
+    public var lastFailedAt: Date?
+
+    var widgetConnection: RelayConnection? {
+        widgetDeviceID.map { RelayConnection(channelID: connection.channelID, deviceID: $0, macName: connection.macName) }
+    }
+
+    func needsWidgetRefresh(at date: Date) -> Bool {
+        lastFailedAt != nil || cacheSavedAt.map { date.timeIntervalSince($0) >= 15 * 60 } ?? true
+    }
+
+    func recording(_ result: RelaySnapshotResult?, at date: Date) -> Self {
+        var updated = self
+        if let result {
+            updated.snapshots = result.snapshots
+            updated.serverReceivedAt = result.serverReceivedAt
+            updated.etag = result.etag
+        }
+        updated.cacheSavedAt = date
+        updated.lastFailedAt = nil
+        return updated
+    }
 
     public init(
         connection: RelayConnection,
         snapshots: [QuotaSnapshot] = [],
         serverReceivedAt: Date? = nil,
         cacheSavedAt: Date? = nil,
-        etag: String? = nil
+        etag: String? = nil,
+        widgetDeviceID: UUID? = nil,
+        lastFailedAt: Date? = nil
     ) {
         self.connection = connection
         self.snapshots = snapshots
         self.serverReceivedAt = serverReceivedAt
         self.cacheSavedAt = cacheSavedAt
         self.etag = etag
-    }
-}
-
-public actor RelayConnectionStore {
-    public nonisolated let storageURL: URL
-    public init(fileURL: URL? = nil) {
-        storageURL = fileURL ?? JSONFileStorage.applicationSupportDirectory().appendingPathComponent("relay-connection.json")
-    }
-    public func load() throws -> [RelayConnectionState] {
-        guard FileManager.default.fileExists(atPath: storageURL.path) else { return [] }
-        let data = try Data(contentsOf: storageURL, options: .mappedIfSafe)
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601WithOptionalFractionalSeconds
-        if let states = try? decoder.decode([RelayConnectionState].self, from: data) {
-            return states
-        }
-        // Migrate the original one-Mac connection document in place on the
-        // next save. Its shared quota cache is attached by RelayAppModel.
-        return [RelayConnectionState(connection: try decoder.decode(RelayConnection.self, from: data))]
-    }
-    public func save(_ values: [RelayConnectionState]) throws {
-        try JSONFileStorage.save(values, to: storageURL)
-    }
-    public func delete() throws {
-        guard FileManager.default.fileExists(atPath: storageURL.path) else { return }
-        try FileManager.default.removeItem(at: storageURL)
+        self.widgetDeviceID = widgetDeviceID
+        self.lastFailedAt = lastFailedAt
     }
 }
 
@@ -276,8 +276,12 @@ public struct RelayClient: Sendable {
         return RelayClaimResult(connection: RelayConnection(channelID: channelID, deviceID: deviceID, macName: response.macName), readToken: response.readToken)
     }
 
-    public func fetch(connection: RelayConnection, token: String, etag: String? = nil) async throws -> RelaySnapshotResult? {
+    public func fetch(
+        connection: RelayConnection, token: String, etag: String? = nil, timeout: TimeInterval = 20
+    ) async throws -> RelaySnapshotResult? {
         var request = authorized(connection: connection, token: token, path: "channels/\(connection.channelID.uuidString.lowercased())/snapshot", method: "GET")
+        request.timeoutInterval = timeout
+        request.cachePolicy = .reloadIgnoringLocalCacheData
         if let etag { request.setValue(etag, forHTTPHeaderField: "If-None-Match") }
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw RelayClientError.invalidResponse }
@@ -370,29 +374,29 @@ public struct RelayClient: Sendable {
         }
     }
 
-    public func provisionWatch(
+    public func provisionReader(
         connection: RelayConnection,
         phoneToken: String,
-        watchInstallationID: UUID,
+        installationID: UUID,
         deviceName: String = "Apple Watch"
     ) async throws -> WatchRelayCredential {
-        let watchDeviceID = Self.scopedDeviceUUID(
+        let readerDeviceID = Self.scopedDeviceUUID(
             channelID: connection.channelID,
-            installationID: watchInstallationID
+            installationID: installationID
         )
         var request = authorized(
             connection: connection,
             token: phoneToken,
-            path: "channels/\(connection.channelID.uuidString.lowercased())/watch-devices/\(watchDeviceID.uuidString.lowercased())",
+            path: "channels/\(connection.channelID.uuidString.lowercased())/watch-devices/\(readerDeviceID.uuidString.lowercased())",
             method: "POST"
         )
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try JSONEncoder().encode(WatchProvisionRequest(deviceName: deviceName))
-        let response: WatchProvisionResponse = try await send(request)
+        request.httpBody = try JSONEncoder().encode(ReaderProvisionRequest(deviceName: deviceName))
+        let response: ReaderProvisionResponse = try await send(request)
         guard let channelID = UUID(uuidString: response.channelID),
               let deviceID = UUID(uuidString: response.deviceID),
               channelID == connection.channelID,
-              deviceID == watchDeviceID else {
+              deviceID == readerDeviceID else {
             throw RelayClientError.invalidResponse
         }
         return WatchRelayCredential(
@@ -457,8 +461,8 @@ private struct APNsRequest: Encodable {
     let apnsToken, environment: String
     let sessionNotificationsEnabled: Bool
 }
-private struct WatchProvisionRequest: Encodable { let deviceName: String }
-private struct WatchProvisionResponse: Decodable { let channelID, deviceID, readToken, macName: String }
+private struct ReaderProvisionRequest: Encodable { let deviceName: String }
+private struct ReaderProvisionResponse: Decodable { let channelID, deviceID, readToken, macName: String }
 private struct ServerError: Decodable { let error: String }
 private struct RelayEnvelope: Decodable {
     let version: Int; let serverReceivedAt: Date; let snapshot: RelaySnapshotDocument

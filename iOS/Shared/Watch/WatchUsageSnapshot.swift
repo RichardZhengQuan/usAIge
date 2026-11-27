@@ -129,15 +129,52 @@ public struct WatchUsageSnapshotEnvelope: Codable, Hashable, Sendable {
     public let schemaVersion: Int
     public let generatedAt: Date
     public let tools: [WatchToolQuotaSnapshot]
+    /// Includes versions for successful snapshots containing zero tools.
+    public let sourceVersions: [String: Date]?
 
     public init(
         schemaVersion: Int = WatchUsageSnapshotEnvelope.currentSchemaVersion,
         generatedAt: Date,
-        tools: [WatchToolQuotaSnapshot]
+        tools: [WatchToolQuotaSnapshot],
+        sourceVersions: [String: Date]? = nil
     ) {
         self.schemaVersion = schemaVersion
         self.generatedAt = generatedAt
         self.tools = tools
+        self.sourceVersions = sourceVersions
+    }
+}
+
+extension WatchUsageSnapshotEnvelope {
+    /// Direct fetches replace only successful sources. A phone sends its full membership.
+    func merging(_ incoming: Self, partial: Bool) -> Self {
+        let old = Dictionary(grouping: tools) { $0.sourceID?.lowercased() ?? "" }
+        let new = Dictionary(grouping: incoming.tools) { $0.sourceID?.lowercased() ?? "" }
+        let incomingIDs = Set(new.keys).union(incoming.sourceVersions?.keys.map { $0 } ?? [])
+        let oldIDs = Set(old.keys).union(sourceVersions?.keys.map { $0 } ?? [])
+        var replaced: Set<String> = []
+        var versions = sourceVersions ?? [:]
+        for id in oldIDs.union(incomingIDs) {
+            let existing = old[id] ?? []
+            let previousVersion = sourceVersions?[id] ?? existing.map { $0.serverUpdatedAt ?? $0.sourceUpdatedAt }.max()
+            let previousReceipt = existing.map(\.receivedAt).max() ?? generatedAt
+            if incomingIDs.contains(id) {
+                let fetched = new[id] ?? []
+                let version = incoming.sourceVersions?[id] ?? fetched.map { $0.serverUpdatedAt ?? $0.sourceUpdatedAt }.max() ?? incoming.generatedAt
+                let receipt = fetched.map(\.receivedAt).max() ?? incoming.generatedAt
+                if (version, receipt) >= (previousVersion ?? .distantPast, previousReceipt) {
+                    replaced.insert(id)
+                    versions[id] = version
+                }
+            } else if !partial, incoming.generatedAt >= previousReceipt {
+                // A later, complete phone envelope removed this source.
+                replaced.insert(id)
+                versions[id] = incoming.generatedAt
+            }
+        }
+        let retained = tools.filter { !replaced.contains($0.sourceID?.lowercased() ?? "") }
+        let added = incoming.tools.filter { replaced.contains($0.sourceID?.lowercased() ?? "") }
+        return Self(generatedAt: max(generatedAt, incoming.generatedAt), tools: retained + added, sourceVersions: versions)
     }
 }
 
@@ -151,7 +188,7 @@ public enum WatchUsageSnapshotCodec {
             throw CodecError.unsupportedSchemaVersion(envelope.schemaVersion)
         }
         let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
+        encoder.dateEncodingStrategy = .relayTimestamp
         encoder.outputFormatting = [.sortedKeys]
         return try encoder.encode(envelope)
     }
@@ -200,6 +237,16 @@ public enum WatchMessageKey {
     public static let snapshot = "snapshot"
     public static let installationID = "installationID"
     public static let relayCredentials = "relayCredentials"
+}
+
+extension JSONEncoder.DateEncodingStrategy {
+    // Relay versions can be only milliseconds apart.
+    static var relayTimestamp: Self {
+        .custom { date, encoder in
+            var container = encoder.singleValueContainer()
+            try container.encode(date.ISO8601Format(.init(includingFractionalSeconds: true)))
+        }
+    }
 }
 
 public extension JSONDecoder.DateDecodingStrategy {

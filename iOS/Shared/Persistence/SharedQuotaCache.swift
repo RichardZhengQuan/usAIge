@@ -6,8 +6,8 @@ public enum SharedAppGroup {
 
 /// App Group cache read by both the iOS app and its WidgetKit extension.
 ///
-/// The app is the cache writer. Atomic file replacement makes concurrent widget
-/// reads safe. If the App Group entitlement is unavailable (for example in a
+/// The relay app and widget coordinate updates through RelaySharedState.
+/// Atomic file replacement also allows independent timeline and gallery reads. If the App Group entitlement is unavailable (for example in a
 /// preview or unit test), storage falls back to this process's Application
 /// Support directory instead of crashing.
 public actor SharedQuotaCache {
