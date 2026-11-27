@@ -1225,6 +1225,9 @@ final class RelayAppModel {
                 var updated = connectionStates
                 updated[index].widgetDeviceID = reader.deviceID
                 try saveConnections(updated)
+                if #available(iOS 26, *) {
+                    await WidgetPushRegistration.register(for: widget, client: client)
+                }
             } catch {
                 try? await client.disconnect(connection: widget, token: reader.readToken)
                 try? sharedState.discardWidgetToken(reader.readToken, for: connection.channelID, vault: widgetVault)

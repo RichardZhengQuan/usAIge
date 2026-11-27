@@ -196,6 +196,23 @@ final class RemoteUsageClientTests: XCTestCase {
         XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer read-token")
     }
 
+    func testWidgetRegistrationUsesItsOwnDeviceAndDisablesSessionAlerts() async throws {
+        let reader = RelayConnection(channelID: UUID(), deviceID: UUID(), macName: "Mac")
+        try await relayClient().registerAPNs(
+            connection: reader, token: "widget-reader", apnsToken: String(repeating: "b", count: 64),
+            environment: "sandbox", sessionNotificationsEnabled: false, pushType: .widgets
+        )
+        let request = try XCTUnwrap(RemoteUsageStubURLProtocol.lastRequest)
+        XCTAssertEqual(request.httpMethod, "PUT")
+        XCTAssertTrue(request.url!.path.hasSuffix("/devices/\(reader.deviceID.uuidString.lowercased())"))
+        XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer widget-reader")
+        let data = try XCTUnwrap(RemoteUsageStubURLProtocol.lastRequestBody)
+        let body = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        XCTAssertEqual(body["pushType"] as? String, "widgets")
+        XCTAssertEqual(body["environment"] as? String, "sandbox")
+        XCTAssertEqual(body["sessionNotificationsEnabled"] as? Bool, false)
+    }
+
     func testRelayFetchesSessionNotificationHistory() async throws {
         let relay = relayClient()
         let connection = RelayConnection(

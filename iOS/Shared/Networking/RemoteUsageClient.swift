@@ -330,17 +330,21 @@ public struct RelayClient: Sendable {
         token: String,
         apnsToken: String,
         environment: String,
-        sessionNotificationsEnabled: Bool
+        sessionNotificationsEnabled: Bool,
+        pushType: RelayPushType? = nil
     ) async throws {
         var request = authorized(connection: connection, token: token, path: "channels/\(connection.channelID.uuidString.lowercased())/devices/\(connection.deviceID.uuidString.lowercased())", method: "PUT")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try JSONEncoder().encode(APNsRequest(
             apnsToken: apnsToken,
             environment: environment,
-            sessionNotificationsEnabled: sessionNotificationsEnabled
+            sessionNotificationsEnabled: sessionNotificationsEnabled,
+            pushType: pushType
         ))
-        let (_, response) = try await session.data(for: request)
-        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else { throw RelayClientError.invalidResponse }
+        if pushType == .widgets { request.timeoutInterval = 8 }
+        let (data, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse else { throw RelayClientError.invalidResponse }
+        try validate(http: http, data: data)
     }
 
     public func fetchSessionEvents(
@@ -457,9 +461,12 @@ public struct RelayClient: Sendable {
 
 private struct ClaimRequest: Encodable { let code, deviceName: String }
 private struct ClaimResponse: Decodable { let channelID, deviceID, readToken, macName: String }
+public enum RelayPushType: String, Encodable, Sendable { case widgets }
+
 private struct APNsRequest: Encodable {
     let apnsToken, environment: String
     let sessionNotificationsEnabled: Bool
+    let pushType: RelayPushType?
 }
 private struct ReaderProvisionRequest: Encodable { let deviceName: String }
 private struct ReaderProvisionResponse: Decodable { let channelID, deviceID, readToken, macName: String }
