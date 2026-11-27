@@ -2,7 +2,30 @@ import AppKit
 import Foundation
 import SwiftUI
 import Testing
+import Vision
 @testable import UsageHUD
+
+@Test func watchAppIconCentersItsNeedle() throws {
+    let iconSet = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("iOS/App/Assets.xcassets/AppIcon.appiconset")
+    let catalogData = try Data(contentsOf: iconSet.appendingPathComponent("Contents.json"))
+    let catalog = try #require(JSONSerialization.jsonObject(with: catalogData) as? [String: Any])
+    let images = try #require(catalog["images"] as? [[String: Any]])
+    let watchImage = try #require(images.first { $0["platform"] as? String == "watchos" })
+    let filename = try #require(watchImage["filename"] as? String)
+
+    let request = VNDetectContoursRequest()
+    request.detectsDarkOnLight = false
+    request.maximumImageDimension = 1024
+    try VNImageRequestHandler(url: iconSet.appendingPathComponent(filename)).perform([request])
+    let contours = try #require(request.results?.first).topLevelContours
+    let center = CGPoint(x: 0.5, y: 0.5)
+    let needle = try #require(contours.first { $0.normalizedPath.contains(center) })
+    let bounds = needle.normalizedPath.boundingBoxOfPath
+    #expect(abs(bounds.midX - center.x) <= 1.0 / 1024)
+    #expect(abs(bounds.midY - center.y) <= 1.0 / 1024)
+}
 
 @Test func bundledProviderLogosHaveTransparentBackgrounds() throws {
     let repoRoot = URL(fileURLWithPath: #filePath)
