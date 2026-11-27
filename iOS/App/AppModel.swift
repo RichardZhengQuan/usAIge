@@ -1226,7 +1226,7 @@ final class RelayAppModel {
                 updated[index].widgetDeviceID = reader.deviceID
                 try saveConnections(updated)
                 if #available(iOS 26, *) {
-                    await WidgetPushRegistration.register(for: widget, client: client, force: true)
+                    await WidgetPushRegistration.register(for: widget, client: client)
                 }
             } catch {
                 try? await client.disconnect(connection: widget, token: reader.readToken)
