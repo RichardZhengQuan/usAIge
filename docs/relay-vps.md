@@ -50,12 +50,11 @@ deployments. The optional `APNS_TEAM_ID`, `APNS_KEY_ID`, `APNS_PRIVATE_KEY`, and
 Keep any real `.p8` key in service secret storage. Pairing and quota polling
 work without APNs.
 
-The VPS adapter currently preserves the worker's plain `fetch` push transport;
-Node 22 uses HTTP/1.1 by default for that transport. Apple requires
-[HTTP/2 for APNs](https://developer.apple.com/documentation/usernotifications/establishing-a-connection-to-apns).
-Before enabling push on the VPS, add an HTTP/2 transport and test real Apple
-credentials with the installed iPhone app. Supplying environment variables
-alone does not establish background push support.
+The VPS adapter sends APNs requests over HTTP/2 and reuses one connection per
+Apple environment. Deploy the relay before shipping an app that registers
+WidgetKit tokens. Its journal records the push type and APNs response status,
+for example `relay_apns_widgets_200`. Verify receipt on a signed iPhone with
+the app terminated before enabling Watch push.
 
 ## Reverse proxy
 

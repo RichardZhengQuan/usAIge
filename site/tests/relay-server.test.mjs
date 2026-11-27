@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { mkdtemp, rm, stat } from "node:fs/promises";
 import { request } from "node:http";
+import { connect, createServer as createHTTP2Server } from "node:http2";
+import { generateKeyPairSync } from "node:crypto";
+import { once } from "node:events";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -11,14 +14,14 @@ import { SQLiteD1Database } from "../server/sqlite-d1.mjs";
 
 const publicURL = "https://pmrichq.com/project/usaige";
 
-async function fixture(t) {
+async function fixture(t, options = {}) {
   const directory = await mkdtemp(join(tmpdir(), "usaige-relay-test-"));
   const databasePath = join(directory, "private", "relay.sqlite");
   const logs = [];
   let runtime;
   let localURL;
   async function start() {
-    runtime = await createRelayServer({ databasePath, publicURL, port: 0, logger: message => logs.push(message) });
+    runtime = await createRelayServer({ databasePath, publicURL, port: 0, logger: message => logs.push(message), ...options });
     const address = await runtime.listen();
     assert.equal(address.address, "127.0.0.1");
     localURL = `http://127.0.0.1:${address.port}`;
@@ -208,6 +211,77 @@ test("device docks retain the phone that provisioned each watch on new and upgra
   list = await devices();
   assert.equal(list.length, 2);
   assert.equal(list.find(device => device.id === watchID).parent_phone_id, second.deviceID);
+});
+
+test("upgraded SQLite relay sends WidgetKit and background pushes over HTTP/2 with separate throttles", async t => {
+  const apple = createHTTP2Server();
+  apple.listen(0, "127.0.0.1");
+  await once(apple, "listening");
+  const received = [];
+  apple.on("stream", (stream, headers) => {
+    let body = "";
+    stream.setEncoding("utf8");
+    stream.on("data", chunk => { body += chunk; });
+    stream.on("end", () => {
+      received.push({ headers, body: JSON.parse(body) });
+      stream.respond({ ":status": 200 });
+      stream.end();
+    });
+  });
+  t.after(() => apple.close());
+  const { privateKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  let connections = 0;
+  const service = await fixture(t, {
+    environment: {
+      APNS_TEAM_ID: "TEST", APNS_KEY_ID: "TEST", APNS_TOPIC: "com.example.test",
+      APNS_PRIVATE_KEY: privateKey.export({ type: "pkcs8", format: "pem" }),
+    },
+    openAPNsSession: origin => {
+      assert.equal(origin, "https://api.sandbox.push.apple.com");
+      connections++;
+      return connect(`http://127.0.0.1:${apple.address().port}`);
+    },
+  });
+  const channel = await responseJSON(await service.send("/api/v1/channels", { method: "POST", body: {} }), 201);
+  const phone = await responseJSON(await service.send("/api/v1/pairings/claim", { method: "POST", body: { code: channel.pairingCode } }), 201);
+  const path = `/api/v1/channels/${channel.channelID}`;
+  service.runtime.database.connection.exec("ALTER TABLE relay_devices DROP COLUMN push_type");
+  await service.restart();
+  assert.equal((await service.runtime.database.prepare("SELECT push_type FROM relay_devices WHERE id = ?").bind(phone.deviceID).first()).push_type, "background");
+  const widget = await responseJSON(await service.send(`${path}/watch-devices/${crypto.randomUUID()}`, {
+    method: "POST", token: phone.readToken, body: { deviceName: "iPhone widget" },
+  }), 201);
+  for (const [reader, tokenByte, extra] of [[phone, "a", {}], [widget, "b", { pushType: "widgets" }]]) {
+    assert.equal((await service.send(`${path}/devices/${reader.deviceID}`, {
+      method: "PUT", token: reader.readToken, body: { environment: "sandbox", apnsToken: tokenByte.repeat(64), ...extra },
+    })).status, 200);
+  }
+  async function upload(phase) {
+    const generatedAt = new Date().toISOString();
+    assert.equal((await service.send(`${path}/snapshot`, { method: "PUT", token: channel.uploadToken, body: {
+      schemaVersion: 1, generatedAt, tools: [{ id: "tool", name: "Tool", symbolName: "cpu",
+        sessionStatus: { phase, updatedAt: generatedAt }, limits: [] }],
+    } })).status, 200);
+    await service.runtime.drain();
+  }
+  await upload("thinking");
+  const widgetPush = received.find(item => item.headers["apns-push-type"] === "widgets");
+  assert.deepEqual(widgetPush.body, { aps: { "content-changed": true } });
+  assert.equal(widgetPush.headers["apns-topic"], "com.example.test.push-type.widgets");
+  assert.equal(widgetPush.headers["apns-priority"], "5");
+  assert.equal(widgetPush.headers[":path"], "/3/device/" + "b".repeat(64));
+  const phonePush = received.find(item => item.headers["apns-push-type"] === "background");
+  assert.equal(phonePush.headers["apns-topic"], "com.example.test");
+  assert.equal(phonePush.body.aps["content-available"], 1);
+  await upload("complete");
+  assert.equal(received.filter(item => item.headers["apns-push-type"] === "widgets").length, 1);
+  assert.equal(received.filter(item => item.headers["apns-push-type"] === "background").length, 2);
+  await service.runtime.database.prepare("UPDATE relay_devices SET last_push_at = ? WHERE id = ?")
+    .bind(new Date(Date.now() - 21 * 60_000).toISOString(), widget.deviceID).run();
+  await upload("thinking");
+  assert.equal(received.filter(item => item.headers["apns-push-type"] === "widgets").length, 2);
+  assert.equal(connections, 1);
+  assert.ok(service.logs.includes("relay_apns_widgets_200"));
 });
 
 test("HTTP body limits reject declared and chunked oversize bodies without logging content", async t => {

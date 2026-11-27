@@ -4,11 +4,12 @@ export interface RelayEnv {
   APNS_KEY_ID?: string;
   APNS_PRIVATE_KEY?: string;
   APNS_TOPIC?: string;
+  sendAPNs?: (url: string, init: RequestInit) => Promise<Response>;
 }
 
 type RelayContext = { waitUntil(promise: Promise<unknown>): void };
 type ChannelRow = { id: string; mac_name: string; upload_token_hash: string; snapshot_json: string | null; snapshot_version: number; last_upload_at: string | null };
-type DeviceRow = { id: string; channel_id: string; name: string; read_token_hash: string; apns_token: string | null; apns_environment: string | null; last_push_at: string | null; session_notifications_enabled: number };
+type DeviceRow = { id: string; channel_id: string; name: string; read_token_hash: string; apns_token: string | null; apns_environment: string | null; last_push_at: string | null; push_type: "background" | "widgets"; session_notifications_enabled: number };
 type SessionEvent = { schemaVersion: 1; eventID: string; kind: "finished" | "error" | "permission_needed"; sessionTitle: string; workspaceName: string; occurredAt: string };
 type SessionEventRow = { event_id: string; kind: SessionEvent["kind"]; session_title: string; workspace_name: string; occurred_at: string };
 type RemoteToolRow = { id: string; channel_id: string; name: string; symbol_name: string; website_url: string | null; write_token_hash: string; snapshot_json: string | null; created_at: string; last_upload_at: string | null };
@@ -292,17 +293,25 @@ export async function handleRelayRequest(request: Request, env: RelayEnv, ctx: R
     if (deviceMatch && request.method === "PUT") {
       const device = await authorizePhone(request, env.DB, channelID);
       if (!device || device.id !== deviceMatch[1]) return unauthorized();
-      const payload = await readJSON(request) as { apnsToken?: string; environment?: string; sessionNotificationsEnabled?: boolean };
+      const payload = await readJSON(request) as { apnsToken?: string; environment?: string; pushType?: "widgets" | "background"; sessionNotificationsEnabled?: boolean };
       if (!/^[a-fA-F0-9]{32,256}$/.test(payload.apnsToken ?? "") || !["sandbox", "production"].includes(payload.environment ?? "")) {
         return json({ error: "Invalid APNs registration." }, 400);
       }
       if (payload.sessionNotificationsEnabled != null && typeof payload.sessionNotificationsEnabled !== "boolean") {
         return json({ error: "Invalid notification preference." }, 400);
       }
+      if (payload.pushType !== undefined && payload.pushType !== "widgets" && payload.pushType !== "background") {
+        return json({ error: "Invalid push type." }, 400);
+      }
+      const pushType = payload.pushType ?? "background";
+      if (pushType === "widgets" && payload.sessionNotificationsEnabled === true) {
+        return json({ error: "Widget devices cannot receive session alerts." }, 400);
+      }
       // A client that only refreshes its APNs token leaves the notification preference alone.
-      const notificationsEnabled = payload.sessionNotificationsEnabled == null ? null : (payload.sessionNotificationsEnabled ? 1 : 0);
-      await env.DB.prepare("UPDATE relay_devices SET apns_token = ?, apns_environment = ?, session_notifications_enabled = COALESCE(?, session_notifications_enabled), last_seen_at = ? WHERE id = ?")
-        .bind(payload.apnsToken!.toLowerCase(), payload.environment, notificationsEnabled, new Date().toISOString(), device.id).run();
+      const notificationsEnabled = pushType === "widgets" ? 0
+        : payload.sessionNotificationsEnabled == null ? null : Number(payload.sessionNotificationsEnabled);
+      await env.DB.prepare("UPDATE relay_devices SET apns_token = ?, apns_environment = ?, session_notifications_enabled = COALESCE(?, session_notifications_enabled), push_type = ?, last_seen_at = ? WHERE id = ?")
+        .bind(payload.apnsToken!.toLowerCase(), payload.environment, notificationsEnabled, pushType, new Date().toISOString(), device.id).run();
       return json({ registered: true });
     }
 
@@ -332,7 +341,7 @@ async function ensureRelaySchema(db: D1Database) {
       await db.batch([
         db.prepare("CREATE TABLE IF NOT EXISTS relay_channels (id TEXT PRIMARY KEY NOT NULL, mac_name TEXT NOT NULL, upload_token_hash TEXT NOT NULL UNIQUE, snapshot_json TEXT, snapshot_hash TEXT, snapshot_version INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, last_upload_at TEXT)"),
         db.prepare("CREATE TABLE IF NOT EXISTS relay_pairings (id TEXT PRIMARY KEY NOT NULL, channel_id TEXT NOT NULL REFERENCES relay_channels(id) ON DELETE CASCADE, code_hash TEXT NOT NULL UNIQUE, expires_at TEXT NOT NULL, claimed_at TEXT, failed_attempts INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)"),
-        db.prepare("CREATE TABLE IF NOT EXISTS relay_devices (id TEXT PRIMARY KEY NOT NULL, channel_id TEXT NOT NULL REFERENCES relay_channels(id) ON DELETE CASCADE, name TEXT NOT NULL, read_token_hash TEXT NOT NULL UNIQUE, apns_token TEXT, apns_environment TEXT, last_push_at TEXT, session_notifications_enabled INTEGER NOT NULL DEFAULT 0, parent_phone_id TEXT, created_at TEXT NOT NULL, last_seen_at TEXT NOT NULL)"),
+        db.prepare("CREATE TABLE IF NOT EXISTS relay_devices (id TEXT PRIMARY KEY NOT NULL, channel_id TEXT NOT NULL REFERENCES relay_channels(id) ON DELETE CASCADE, name TEXT NOT NULL, read_token_hash TEXT NOT NULL UNIQUE, apns_token TEXT, apns_environment TEXT, last_push_at TEXT, push_type TEXT NOT NULL DEFAULT 'background', session_notifications_enabled INTEGER NOT NULL DEFAULT 0, parent_phone_id TEXT, created_at TEXT NOT NULL, last_seen_at TEXT NOT NULL)"),
         db.prepare("CREATE INDEX IF NOT EXISTS relay_devices_channel_idx ON relay_devices(channel_id)"),
         db.prepare("CREATE TABLE IF NOT EXISTS relay_tool_pairings (id TEXT PRIMARY KEY NOT NULL, channel_id TEXT NOT NULL REFERENCES relay_channels(id) ON DELETE CASCADE, code_hash TEXT NOT NULL UNIQUE, expires_at TEXT NOT NULL, claimed_at TEXT, created_at TEXT NOT NULL)"),
         db.prepare("CREATE TABLE IF NOT EXISTS relay_remote_tools (id TEXT PRIMARY KEY NOT NULL, channel_id TEXT NOT NULL REFERENCES relay_channels(id) ON DELETE CASCADE, name TEXT NOT NULL, symbol_name TEXT NOT NULL, website_url TEXT, write_token_hash TEXT NOT NULL UNIQUE, snapshot_json TEXT, created_at TEXT NOT NULL, last_upload_at TEXT)"),
@@ -348,6 +357,7 @@ async function ensureRelaySchema(db: D1Database) {
       for (const [name, type] of [
         ["session_notifications_enabled", "INTEGER NOT NULL DEFAULT 0"],
         ["parent_phone_id", "TEXT"],
+        ["push_type", "TEXT NOT NULL DEFAULT 'background'"],
       ]) {
         if (columns.results.some(column => column.name === name)) continue;
         try {
@@ -610,17 +620,29 @@ async function pushChannel(env: RelayEnv, channel: ChannelRow, bypassThrottle = 
   const devices = await env.DB.prepare("SELECT * FROM relay_devices WHERE channel_id = ? AND apns_token IS NOT NULL").bind(channel.id).all<DeviceRow>();
   for (const device of devices.results) {
     const now = new Date();
-    const interval = bypassThrottle ? 0 : quotaPushIntervalMs;
+    const isWidget = device.push_type === "widgets";
+    const interval = bypassThrottle && !isWidget ? 0 : quotaPushIntervalMs;
     const cutoff = new Date(now.getTime() - interval).toISOString();
     const claimed = await env.DB.prepare("UPDATE relay_devices SET last_push_at = ? WHERE id = ? AND (last_push_at IS NULL OR last_push_at <= ?)")
       .bind(now.toISOString(), device.id, cutoff).run();
     if ((claimed.meta.changes ?? 0) !== 1) continue;
     const host = device.apns_environment === "sandbox" ? "https://api.sandbox.push.apple.com" : "https://api.push.apple.com";
-    const response = await fetch(`${host}/3/device/${device.apns_token}`, { method: "POST", headers: { authorization: `bearer ${await providerToken(env)}`, "apns-topic": env.APNS_TOPIC, "apns-push-type": "background", "apns-priority": "5", "content-type": "application/json" }, body: JSON.stringify({ aps: { "content-available": 1 }, relayVersion: channel.snapshot_version }) });
+    const response = await (env.sendAPNs ?? fetch)(`${host}/3/device/${device.apns_token}`, {
+      method: "POST",
+      headers: {
+        authorization: `bearer ${await providerToken(env)}`,
+        "apns-topic": isWidget ? `${env.APNS_TOPIC}.push-type.widgets` : env.APNS_TOPIC,
+        "apns-push-type": isWidget ? "widgets" : "background",
+        "apns-priority": "5",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify(isWidget ? { aps: { "content-changed": true } }
+        : { aps: { "content-available": 1 }, relayVersion: channel.snapshot_version }),
+    });
     if (!response.ok) {
       const reason = (await response.json().catch(() => ({})) as { reason?: string }).reason;
       if (["BadDeviceToken", "DeviceTokenNotForTopic", "Unregistered"].includes(reason ?? "")) {
-        await env.DB.prepare("UPDATE relay_devices SET apns_token = NULL, apns_environment = NULL WHERE id = ?").bind(device.id).run();
+        await env.DB.prepare("UPDATE relay_devices SET apns_token = NULL, apns_environment = NULL WHERE id = ? AND apns_token = ? AND apns_environment = ? AND push_type = ?").bind(device.id, device.apns_token, device.apns_environment, device.push_type).run();
       }
     }
   }
@@ -633,7 +655,7 @@ async function pushSessionEvent(env: RelayEnv, channel: ChannelRow, event: Sessi
   const copy = sessionEventCopy(event);
   for (const device of devices.results) {
     const host = device.apns_environment === "sandbox" ? "https://api.sandbox.push.apple.com" : "https://api.push.apple.com";
-    const response = await fetch(`${host}/3/device/${device.apns_token}`, {
+    const response = await (env.sendAPNs ?? fetch)(`${host}/3/device/${device.apns_token}`, {
       method: "POST",
       headers: {
         authorization: `bearer ${await providerToken(env)}`,
@@ -655,7 +677,7 @@ async function pushSessionEvent(env: RelayEnv, channel: ChannelRow, event: Sessi
     if (!response.ok) {
       const reason = (await response.json().catch(() => ({})) as { reason?: string }).reason;
       if (["BadDeviceToken", "DeviceTokenNotForTopic", "Unregistered"].includes(reason ?? "")) {
-        await env.DB.prepare("UPDATE relay_devices SET apns_token = NULL, apns_environment = NULL WHERE id = ?").bind(device.id).run();
+        await env.DB.prepare("UPDATE relay_devices SET apns_token = NULL, apns_environment = NULL WHERE id = ? AND apns_token = ? AND apns_environment = ? AND push_type = ?").bind(device.id, device.apns_token, device.apns_environment, device.push_type).run();
       }
     }
   }
