@@ -394,6 +394,9 @@ export default function Home() {
             <p className="fine-print">
               Claude supplies usage through its own existing session. The optional collector follows Claude’s normal authorization and permission checks. Optional iPhone Sync sends normalized usage and status; session notifications can include task titles and workspace names. Provider credentials and conversation bodies are not sent to the relay.
             </p>
+            <p className="fine-print">
+              VibeLoft counts visits to this public product page using the page address, a random browser ID stored on this site, and a summary of device characteristics. Query strings and fragments are excluded. Global Privacy Control or Do Not Track turns visit counting off.
+            </p>
           </div>
         </Section>
 
