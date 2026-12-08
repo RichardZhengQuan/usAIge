@@ -8,11 +8,10 @@ const releaseBaseUrl = "https://pmrichq.com/project/usaige";
 const downloadUrl = `${releaseBaseUrl}/usAIge-0.2.39-alpha.dmg`;
 const checksumUrl = `${releaseBaseUrl}/usAIge-0.2.39-alpha.dmg.sha256`;
 
-// The App Store listings are not live yet. Until they are, both badges lead to
-// the "Get usAIge" section; replace each value with its listing's URL. Apple's
-// artwork license allows the download badges only once the apps are available.
-const macAppStoreUrl = "#get";
-const iosAppStoreUrl = "#get";
+// usAIge for iPhone and iPad, with the Apple Watch app. The Mac app has no Mac App
+// Store listing yet, and Apple's artwork license allows a badge only for an app that
+// is available, so the Mac is offered as the public alpha download until it does.
+const appStoreUrl = "https://apps.apple.com/us/app/usaige/id6838612177";
 
 const toolGroups = [
   {
@@ -74,22 +73,16 @@ function Glyph({ name }: { name: "mac" | "phone" | "download" | "check" }) {
   );
 }
 
-const appStoreBadges = {
-  mac: { file: "mac-app-store-badge.svg", label: "Download on the Mac App Store", width: 156.10054 },
-  ios: { file: "app-store-badge.svg", label: "Download on the App Store", width: 119.66407 },
-};
-
 /**
  * Apple's official badge artwork, used unmodified (App Store Marketing Guidelines):
  * the preferred black badge, at least 40 px tall, one badge per layout.
  */
-function AppStoreBadge({ store, href, height = 44 }: { store: keyof typeof appStoreBadges; href: string; height?: number }) {
-  const badge = appStoreBadges[store];
-  const image = <img src={assetUrl(badge.file)} alt={badge.label} width={Math.round((badge.width / 40) * height)} height={height} />;
-  // Until the listing is live the badge points into this page; scroll there like the other in-page links.
-  return href.startsWith("#")
-    ? <SectionLink className="store-badge" targetId={href.slice(1)}>{image}</SectionLink>
-    : <a className="store-badge" href={href}>{image}</a>;
+function AppStoreBadge({ height = 44 }: { height?: number }) {
+  return (
+    <a className="store-badge" href={appStoreUrl}>
+      <img src={assetUrl("app-store-badge.svg")} alt="Download on the App Store" width={Math.round((119.66407 / 40) * height)} height={height} style={{ height }} />
+    </a>
+  );
 }
 
 /** A limit ring as the rail draws it: a tinted track and the remaining arc. */
@@ -154,13 +147,13 @@ export default function Home() {
               Live limits for <strong>15 AI tools</strong> and the status of <strong>every agent session</strong>, in one quiet rail on your Mac — and on your iPhone, iPad, and Apple Watch.
             </p>
             <div className="hero__ctas">
-              <AppStoreBadge store="mac" href={macAppStoreUrl} height={52} />
+              <a className="pill-button pill-button--large" href={downloadUrl} download><Glyph name="download" />Download for Mac</a>
+              <AppStoreBadge height={52} />
             </div>
-            <p className="hero__links">
-              <SectionLink className="link" targetId="devices">usAIge for iPhone and iPad <span aria-hidden="true">›</span></SectionLink>
-              <a className="link" href={downloadUrl} download>Download the public alpha for macOS <span aria-hidden="true">↓</span></a>
+            <p className="hero__meta">
+              <span>Mac: public alpha v0.2.39 · macOS 11 or later · Apple silicon</span>
+              <span>iPhone and iPad: iOS 18 or later, with the Apple Watch app</span>
             </p>
-            <p className="hero__meta">Public alpha v0.2.39 · macOS 11 or later · Apple silicon</p>
           </div>
 
           <div className="scene" role="img" aria-label="The usAIge Overview window beside the rail, docked at the right edge of a Mac screen">
@@ -369,8 +362,8 @@ export default function Home() {
                 ))}
               </ul>
               <div className="devices__cta">
-                <AppStoreBadge store="ios" href={iosAppStoreUrl} />
-                <small>Includes the Apple Watch app. Pairs with usAIge on your Mac.</small>
+                <AppStoreBadge />
+                <small>Includes the Apple Watch app. Requires iOS 18 or later and pairs with usAIge on your Mac.</small>
               </div>
             </div>
             <div className="devices__art">
@@ -403,27 +396,13 @@ export default function Home() {
         <Section id="get" tone="alt">
           <div className="wrap wrap--wide">
             <SectionHead eyebrow="Get usAIge" tint="blue" title="Ready when you are.">
-              Download usAIge from the Mac App Store and the App Store for iPhone and iPad, or try the newest public alpha for macOS today.
+              Get the public alpha for your Mac, and usAIge for iPhone and iPad from the App Store.
             </SectionHead>
             <div className="get-grid">
-              <article className="card get-card">
+              <article className="card get-card" id="install">
                 <span className="get-card__icon"><Glyph name="mac" /></span>
                 <h3>usAIge for Mac</h3>
-                <p>The rail, agent status, and the main window, made for macOS.</p>
-                <div className="get-card__action"><AppStoreBadge store="mac" href={macAppStoreUrl} /></div>
-              </article>
-              <article className="card get-card">
-                <span className="get-card__icon"><Glyph name="phone" /></span>
-                <h3>usAIge for iPhone &amp; iPad</h3>
-                <p>Usage, widgets, and alerts away from your desk. Includes the Apple Watch app and pairs with usAIge on your Mac.</p>
-                <div className="get-card__action"><AppStoreBadge store="ios" href={iosAppStoreUrl} /></div>
-              </article>
-              <article className="card get-card get-card--alpha" id="install">
-                <div className="get-card__intro">
-                  <span className="get-card__icon"><Glyph name="download" /></span>
-                  <h3>Public alpha for Mac</h3>
-                  <p>v0.2.39 · macOS 11 or later · Apple silicon</p>
-                </div>
+                <p>The rail, agent status, and the main window. Public alpha v0.2.39 · macOS 11 or later · Apple silicon.</p>
                 <ol className="steps">
                   <li><strong>Download the disk image</strong> and its verified checksum.</li>
                   <li><strong>Drag into Applications</strong> from the disk image.</li>
@@ -433,6 +412,12 @@ export default function Home() {
                   <a className="pill-button" href={downloadUrl} download><Glyph name="download" />Download usAIge</a>
                   <a className="link link--small" href={checksumUrl} download>SHA-256 checksum</a>
                 </div>
+              </article>
+              <article className="card get-card">
+                <span className="get-card__icon"><Glyph name="phone" /></span>
+                <h3>usAIge for iPhone &amp; iPad</h3>
+                <p>Usage, widgets, and alerts away from your desk. Includes the Apple Watch app, requires iOS 18 or later, and pairs with usAIge on your Mac.</p>
+                <div className="get-card__action"><AppStoreBadge /></div>
               </article>
             </div>
           </div>
@@ -450,7 +435,7 @@ export default function Home() {
               <a href="https://github.com/RichardZhengQuan/usAIge/issues">Support</a>
             </nav>
           </div>
-          <p>Independent open-source software by Richard Q. Not affiliated with OpenAI, Anthropic, Cursor, xAI, or the makers of the other AI tools it supports. Apple, the Apple logo, iPhone, iPad, Mac, and Apple Watch are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc., registered in the U.S. and other countries. Mac App Store is a service mark of Apple Inc.</p>
+          <p>Independent open-source software by Richard Q. Not affiliated with OpenAI, Anthropic, Cursor, xAI, or the makers of the other AI tools it supports. Apple, the Apple logo, iPhone, iPad, Mac, and Apple Watch are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc., registered in the U.S. and other countries.</p>
           <p>v0.2.39 public alpha · 2026</p>
         </div>
       </footer>

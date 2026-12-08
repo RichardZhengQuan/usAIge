@@ -68,36 +68,33 @@ test("server-renders the current usAIge release", async () => {
   assert.doesNotMatch(html, /codex-preview|starter loading skeleton/i);
 });
 
-test("offers usAIge with Apple's official App Store badges, one per layout", async () => {
+test("links Apple's official App Store badge to the iPhone and iPad listing, one per layout", async () => {
   const source = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
   const html = await (await render()).text();
+  const listing = "https://apps.apple.com/us/app/usaige/id6838612177";
   const badgesIn = (fragment) =>
-    [...fragment.matchAll(/<a class="store-badge"[^>]*><img src="\/project\/usaige\/([^"]+)" alt="([^"]+)"/g)].map(
-      ([, file, alt]) => `${file}|${alt}`,
+    [...fragment.matchAll(/<a class="store-badge" href="([^"]+)"><img src="\/project\/usaige\/([^"]+)" alt="([^"]+)"/g)].map(
+      ([, href, file, alt]) => `${href}|${file}|${alt}`,
     );
   const section = (id) => html.slice(html.indexOf(`id="${id}"`), html.indexOf("</section>", html.indexOf(`id="${id}"`)));
-  const mac = "mac-app-store-badge.svg|Download on the Mac App Store";
-  const ios = "app-store-badge.svg|Download on the App Store";
+  const badge = `${listing}|app-store-badge.svg|Download on the App Store`;
 
-  assert.deepEqual(badgesIn(section("top")), [mac]);
-  assert.deepEqual(badgesIn(section("devices")), [ios]);
-  for (const card of section("get").split('<article class="card get-card').slice(1)) {
-    assert.ok(badgesIn(card).length <= 1, "each Get card shows at most one badge");
-  }
-  assert.deepEqual(badgesIn(section("get")), [mac, ios]);
-  assert.doesNotMatch(html, /Get from App Store/);
+  assert.deepEqual(badgesIn(section("top")), [badge]);
+  assert.deepEqual(badgesIn(section("devices")), [badge]);
+  assert.deepEqual(badgesIn(section("get")), [badge]);
+  assert.equal(badgesIn(html).length, 3);
+  assert.match(source, new RegExp(`const appStoreUrl = "${listing.replaceAll(".", "\\.")}";`));
 
-  for (const [file, title] of [
-    ["mac-app-store-badge.svg", "Download_on_the_Mac_App_Store_Badge"],
-    ["app-store-badge.svg", "Download_on_the_App_Store_Badge"],
-  ]) {
-    const svg = await readFile(new URL(`../public/${file}`, import.meta.url), "utf8");
-    assert.match(svg, new RegExp(`<title>${title}`));
-    assert.doesNotMatch(svg, /<script|on[a-z]+=/i);
-  }
-  // Placeholders until the listings are live; each must become its App Store URL.
-  assert.match(source, /const macAppStoreUrl = "[^"]+";/);
-  assert.match(source, /const iosAppStoreUrl = "[^"]+";/);
+  // The Mac app has no Mac App Store listing, so the Mac is offered as the alpha download.
+  assert.doesNotMatch(html, /Mac App Store|Get from App Store/);
+  assert.match(section("top"), /<a class="pill-button pill-button--large" href="https:\/\/pmrichq\.com\/project\/usaige\/usAIge-0\.2\.39-alpha\.dmg" download="">/);
+  assert.match(html, /iPhone and iPad: iOS 18 or later, with the Apple Watch app/);
+
+  const svg = await readFile(new URL("../public/app-store-badge.svg", import.meta.url), "utf8");
+  assert.match(svg, /<title>Download_on_the_App_Store_Badge/);
+  assert.doesNotMatch(svg, /<script|on[a-z]+=/i);
+  await assert.rejects(readFile(new URL("../public/mac-app-store-badge.svg", import.meta.url)));
+
   assert.match(html, /Includes the Apple Watch app/i);
   assert.match(html, /Apple, the Apple logo, iPhone, iPad, Mac, and Apple Watch are trademarks of Apple Inc\./);
   assert.match(html, /App Store is a service mark of Apple Inc\./);
