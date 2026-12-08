@@ -121,8 +121,9 @@ test("keeps menu hash navigation stable in Safari", async () => {
   assert.match(styles, /html\s*\{[^}]*scroll-behavior\s*:\s*auto\s*;/i);
   assert.doesNotMatch(styles, /scroll-behavior\s*:\s*smooth\s*;/i);
   assert.match(sectionLink, /event\.preventDefault\(\)/);
-  assert.match(sectionLink, /history\.replaceState/);
   assert.match(sectionLink, /scrollIntoView\(\{\s*behavior:\s*"auto"/);
+  // A section left in the address would make every reload open at that section.
+  assert.doesNotMatch(sectionLink, /history\.(replaceState|pushState)|location\.hash\s*=/);
 });
 
 test("keeps the landing page independent and explicit about the alpha", async () => {

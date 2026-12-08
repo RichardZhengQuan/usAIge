@@ -24,8 +24,9 @@ export function SectionLink({ targetId, onClick, ...props }: SectionLinkProps) {
     const target = document.getElementById(targetId);
     if (!target) return;
 
+    // Scroll without writing the section into the address: a #section left in the
+    // URL makes every later reload or reopen of the page jump to that section.
     event.preventDefault();
-    window.history.replaceState(window.history.state, "", `#${targetId}`);
     target.scrollIntoView({ behavior: "auto", block: "start" });
   };
 

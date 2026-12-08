@@ -85,11 +85,11 @@ const appStoreBadges = {
  */
 function AppStoreBadge({ store, href, height = 44 }: { store: keyof typeof appStoreBadges; href: string; height?: number }) {
   const badge = appStoreBadges[store];
-  return (
-    <a className="store-badge" href={href}>
-      <img src={assetUrl(badge.file)} alt={badge.label} width={Math.round((badge.width / 40) * height)} height={height} />
-    </a>
-  );
+  const image = <img src={assetUrl(badge.file)} alt={badge.label} width={Math.round((badge.width / 40) * height)} height={height} />;
+  // Until the listing is live the badge points into this page; scroll there like the other in-page links.
+  return href.startsWith("#")
+    ? <SectionLink className="store-badge" targetId={href.slice(1)}>{image}</SectionLink>
+    : <a className="store-badge" href={href}>{image}</a>;
 }
 
 /** A limit ring as the rail draws it: a tinted track and the remaining arc. */
