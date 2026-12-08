@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@source not "../landing-visits";
+@source not "../tests/landing-visits.test.mjs";
 
 /* ---------- Tokens ---------- */
 :root {

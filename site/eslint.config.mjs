@@ -11,6 +11,7 @@ const eslintConfig = defineConfig([
     ".next/**",
     "out/**",
     "build/**",
+    "landing-visits/vibeloft-v1.090137471593.js",
     "next-env.d.ts",
   ]),
 ]);
