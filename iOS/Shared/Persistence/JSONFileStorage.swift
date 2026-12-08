@@ -12,9 +12,11 @@ enum JSONFileStorage {
         return try decoder.decode(type, from: data)
     }
 
-    static func save<Value: Encodable>(_ value: Value, to url: URL) throws {
+    static func save<Value: Encodable>(
+        _ value: Value, to url: URL, dateEncoding: JSONEncoder.DateEncodingStrategy = .iso8601
+    ) throws {
         let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
+        encoder.dateEncodingStrategy = dateEncoding
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         let data = try encoder.encode(value)
 

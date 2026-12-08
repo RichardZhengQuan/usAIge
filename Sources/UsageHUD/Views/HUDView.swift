@@ -224,7 +224,9 @@ struct HUDView: View {
             .accessibilityValue(isRefreshing ? "Refreshing" : "")
             .accessibilityAction(named: "Refresh usage and session status") { refreshAll() }
             .accessibilityAction(named: "Open Settings") { openSettings() }
-            .accessibilityAction(named: "Open Branches and Worktrees") { openBranches() }
+            .accessibilityAction(named: AppDistribution.isAppStore ? Text("Open usAIge") : Text("Open Branches and Worktrees")) {
+                openBranches()
+            }
             .onChange(of: scaledSize) { _, size in resizePanel(size) }
             .onChange(of: railRows) { _, rows in quotaDetail?.update(rows) }
     }
@@ -728,8 +730,9 @@ extension View {
 }
 
 enum HUDMetrics {
-    static let railWidth: CGFloat = 160
-    static let horizontalInset: CGFloat = 14
+    // Two standard 44-point reset badges, their 8-point gap, and the side insets.
+    static let railWidth: CGFloat = 112
+    static let horizontalInset: CGFloat = 8
 
     static func railWidth(for textSize: HUDTextSize, labelWidth: CGFloat = 0,
                           maximumWidth: CGFloat = .greatestFiniteMagnitude) -> CGFloat {
@@ -739,7 +742,7 @@ enum HUDMetrics {
 
     static let messageSize = CGSize(width: railWidth, height: 120)
     static let itemSpacing: CGFloat = 10
-    static let quotaRowHeight: CGFloat = 84
+    static let quotaRowHeight: CGFloat = 102
     static let resourcePaperweightHeight: CGFloat = 35
     static let resourceReadoutHeight: CGFloat = 16
     static let resourceReadoutGap: CGFloat = 2
@@ -773,7 +776,7 @@ enum HUDMetrics {
     }
 
     static func rowHeight(for textSize: HUDTextSize) -> CGFloat {
-        quotaRowHeight + ceil(20 * (textSize.factor - 1))
+        quotaRowHeight + ceil(34 * (textSize.factor - 1))
     }
 
     /// The tallest unscaled rail that still fits the display once the user's

@@ -83,38 +83,37 @@ enum ToolMarkKind: Equatable, Sendable {
     }
 }
 
-/// A tool's mark, drawn in the current foreground style.
+/// A transparent provider logo that takes the foreground color of its surface.
 struct ToolMark: View {
     let kind: ToolMarkKind
     /// The symbol to use when the vendor mark can't be drawn here.
-    var fallbackSymbol: String?
-
-    init(kind: ToolMarkKind, fallbackSymbol: String? = nil) {
-        self.kind = kind
-        self.fallbackSymbol = fallbackSymbol
-    }
+    let fallbackSymbol: String?
 
     init(toolName: String, symbolName: String?) {
-        self.init(kind: ToolMarkKind(toolName: toolName, symbolName: symbolName), fallbackSymbol: symbolName)
+        kind = ToolMarkKind(toolName: toolName, symbolName: symbolName)
+        fallbackSymbol = symbolName
     }
 
     var body: some View {
-        Group {
-            if let assetName = kind.assetName, UIImage(named: assetName) != nil {
-                Image(assetName)
-                    .resizable()
-                    .renderingMode(.template)
-                    .interpolation(.high)
-                    .scaledToFit()
-                    .scaleEffect(kind.assetScale)
-            } else if case .symbol(let name) = kind {
-                symbol(name)
-            } else {
-                symbol(fallbackSymbol)
-            }
+        logo
+            .aspectRatio(1, contentMode: .fit)
+            .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private var logo: some View {
+        if let name = kind.assetName, UIImage(named: name) != nil {
+            Image(name)
+                .resizable()
+                .renderingMode(.template)
+                .interpolation(.high)
+                .scaledToFit()
+                .scaleEffect(kind.assetScale)
+        } else if case .symbol(let name) = kind {
+            symbol(name)
+        } else {
+            symbol(fallbackSymbol)
         }
-        .aspectRatio(1, contentMode: .fit)
-        .accessibilityHidden(true)
     }
 
     private func symbol(_ name: String?) -> some View {
@@ -123,20 +122,5 @@ struct ToolMark: View {
             .scaledToFit()
             .fontWeight(.semibold)
             .padding(2)
-    }
-}
-
-/// A tool's mark on a quiet rounded square, as in the Mac's Modern rows.
-struct ToolMarkTile: View {
-    let kind: ToolMarkKind
-    var fallbackSymbol: String?
-    var size: CGFloat = 30
-
-    var body: some View {
-        ToolMark(kind: kind, fallbackSymbol: fallbackSymbol)
-            .frame(width: size * 0.62, height: size * 0.62)
-            .frame(width: size, height: size)
-            .background(Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: size * 0.27, style: .continuous))
-            .accessibilityHidden(true)
     }
 }

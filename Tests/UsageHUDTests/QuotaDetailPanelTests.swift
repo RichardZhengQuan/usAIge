@@ -127,6 +127,28 @@ import Testing
         }
     }
 
+    @Test func aLateHoverCannotReopenADetailWhileTheRailHides() throws {
+        let rail = makeRail()
+        let controller = QuotaDetailPanelController(rail: { rail })
+        let row = RailQuotaRow(snapshot: snapshot(id: "a"))
+        controller.show(row, rowFrame: .zero)
+        let panel = try #require(controller.panel)
+        #expect(panel.parent === rail)
+
+        rail.ignoresMouseEvents = true
+        controller.dismiss()
+        controller.show(row, rowFrame: .zero)
+        #expect(controller.shownRowID == nil)
+        #expect(panel.parent == nil)
+        #expect(panel.ignoresMouseEvents)
+
+        rail.ignoresMouseEvents = false
+        controller.show(row, rowFrame: .zero)
+        #expect(controller.shownRowID == row.id)
+        #expect(panel.parent === rail)
+        controller.dismiss()
+    }
+
     @Test func railAndHoverCardCanJoinAnotherAppsFullScreenSpaceWithoutTakingFocus() throws {
         let rail = HUDPanel(contentView: NSView(frame: CGRect(x: 0, y: 0, width: 84, height: 300)))
         let controller = QuotaDetailPanelController(rail: { rail })

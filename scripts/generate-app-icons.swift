@@ -15,6 +15,34 @@ guard let sourceImage = NSImage(contentsOf: sourceURL) else {
     fatalError("Could not load \(sourceURL.path)")
 }
 
+func renderWatchOSPNG() throws -> Data {
+    let artwork = try XMLDocument(contentsOf: repositoryRoot.appendingPathComponent("Design/AppIcon.svg"))
+    guard let placement = try artwork.nodes(forXPath: "//*[@id='needle']/@data-watch-transform").first else {
+        fatalError("Missing watchOS needle placement in Design/AppIcon.svg")
+    }
+    placement.name = "transform"
+
+    let size = 1024
+    guard let image = NSImage(data: artwork.xmlData),
+          let colorSpace = CGColorSpace(name: CGColorSpace.sRGB),
+          let context = CGContext(
+              data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0,
+              space: colorSpace, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+          ) else {
+        fatalError("Could not create the watchOS icon canvas")
+    }
+
+    NSGraphicsContext.saveGraphicsState()
+    NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
+    image.draw(in: CGRect(x: 0, y: 0, width: size, height: size))
+    NSGraphicsContext.restoreGraphicsState()
+
+    guard let renderedImage = context.makeImage() else {
+        fatalError("Could not render the watchOS icon")
+    }
+    return try pngData(renderedImage)
+}
+
 func renderMacOSPNG(size: Int) throws -> Data {
     var sourceRect = NSRect(x: 0, y: 0, width: 1024, height: 1024)
     guard let sourceCGImage = sourceImage.cgImage(
@@ -63,7 +91,10 @@ func renderMacOSPNG(size: Int) throws -> Data {
     guard let renderedImage = context.makeImage() else {
         throw NSError(domain: "AppIconGenerator", code: 3)
     }
+    return try pngData(renderedImage)
+}
 
+func pngData(_ image: CGImage) throws -> Data {
     let output = NSMutableData()
     guard let destination = CGImageDestinationCreateWithData(
         output,
@@ -73,7 +104,7 @@ func renderMacOSPNG(size: Int) throws -> Data {
     ) else {
         throw NSError(domain: "AppIconGenerator", code: 4)
     }
-    CGImageDestinationAddImage(destination, renderedImage, nil)
+    CGImageDestinationAddImage(destination, image, nil)
     guard CGImageDestinationFinalize(destination) else {
         throw NSError(domain: "AppIconGenerator", code: 5)
     }
@@ -89,6 +120,11 @@ let masterDestinations = [
 for path in masterDestinations {
     try masterPNG.write(to: repositoryRoot.appendingPathComponent(path), options: .atomic)
 }
+
+try renderWatchOSPNG().write(
+    to: repositoryRoot.appendingPathComponent("iOS/App/Assets.xcassets/AppIcon.appiconset/WatchAppIcon.png"),
+    options: .atomic
+)
 
 try renderMacOSPNG(size: 1024).write(
     to: repositoryRoot.appendingPathComponent("Sources/UsageHUD/Resources/AppIcon.png"),
@@ -134,4 +170,4 @@ guard iconutil.terminationStatus == 0 else {
     throw NSError(domain: "AppIconGenerator", code: Int(iconutil.terminationStatus))
 }
 
-print("Generated legacy-safe macOS, iOS, and website icons from Design/AppIcon.png")
+print("Generated macOS, iOS, watchOS, and website icons")

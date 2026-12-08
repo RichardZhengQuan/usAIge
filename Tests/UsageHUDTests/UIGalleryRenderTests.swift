@@ -368,6 +368,29 @@ struct UIGalleryRenderTests {
         }
     }
 
+    @Test func rendersLastReportedClaudeUsage() async throws {
+        guard #available(macOS 14.0, *) else { return }
+        let (settings, defaults) = makeSettings()
+        let store = UsageStore(provider: FixedUsageProvider(.success(.authenticated([]))), monitorsNetworkChanges: false)
+        await store.refresh()
+        let registry = LocalToolStatusRegistry(detectInstallations: { [.claude] })
+        await registry.refreshInstallations()
+        let now = Date()
+        let sample = ClaudeAppUsageSample(recordedAt: now.addingTimeInterval(-3_600), sessionPercent: 21, weeklyPercent: 23,
+                                          sessionResetAt: now.addingTimeInterval(7_200), weeklyResetAt: now.addingTimeInterval(345_600))
+        let previous = try #require(ClaudeUsageProvider.snapshots(fromClaudeApp: sample, planType: nil).first)
+        registry.report(.lastReportedClaudeUsage(previous), for: .claude)
+        defaults.set("claude", forKey: ModernUsageBoard.expandedDefaultsKey)
+        for appearance in GalleryAppearance.allCases {
+            try render(
+                ModernUsageBoard(store: store, settings: settings, localToolStatus: registry, editing: false)
+                    .padding(24).background(ModernPalette.page).defaultAppStorage(defaults),
+                size: CGSize(width: 600, height: 225), appearance: appearance,
+                name: "usage-claude-last-reported-\(appearance.rawValue)"
+            )
+        }
+    }
+
     /// The Modern window: the same sidebar and sections as Classic, with a
     /// capacity bar and grouped lists instead of the ocean.
     @Test func rendersModernStyle() async throws {
@@ -499,6 +522,40 @@ struct UIGalleryRenderTests {
                     size: CGSize(width: 1000, height: 1_000), appearance: appearance,
                     name: "modern-storage-\(layerID)-\(appearance.rawValue)"
                 )
+            }
+        }
+    }
+
+    @Test func rendersWorkspaceAccessPages() async throws {
+        guard #available(macOS 14.0, *) else { return }
+        let (settings, defaults) = makeSettings()
+        defaults.set(InterfaceStyle.modern.rawValue, forKey: InterfaceStyle.defaultsKey)
+        let protected = FileManager.default.homeDirectoryForCurrentUser.path + "/Documents/Project"
+        let snapshot = BranchesSnapshot(notCheckedFolders: [protected])
+        let store = BranchesStore(defaults: defaults, initialSnapshot: snapshot, initialDiskSpace: sampleDiskSpace,
+                                  initialCleanupInventory: StorageCleanupInventory())
+        let memory = sampleMemoryUsage
+        let monitor = LiveWorkMonitor(currentTasks: { [] }, runningApplications: { [:] },
+                                      scan: { _, _ in [] }, readDiskSpace: { nil },
+                                      readMemoryPressure: { .normal }, readMemoryUsage: { memory })
+        await monitor.refresh()
+        let usage = UsageStore(provider: FixedUsageProvider(.success(.authenticated(mixedSnapshots))),
+                               monitorsNetworkChanges: false)
+        await usage.refresh()
+        let pages: [ModernPage] = [.clean, .overview, .memory, .storage, .branches, .worktrees, .usage]
+        for page in pages {
+            let presentation = BranchesPaperweightPresentation()
+            presentation.open(page)
+            for appearance in GalleryAppearance.allCases {
+                for (width, height) in [(1000, 600), (1180, 780)] {
+                    try render(
+                        MainRootView(store: store, liveWork: monitor, usageStore: usage, settings: settings,
+                                     presentation: presentation, openSettings: {})
+                            .defaultAppStorage(defaults),
+                        size: CGSize(width: width, height: height), appearance: appearance,
+                        name: "workspace-locked-\(page.rawValue)-\(width)-\(appearance.rawValue)"
+                    )
+                }
             }
         }
     }
@@ -649,11 +706,22 @@ struct UIGalleryRenderTests {
 
     @Test func rendersChineseLanguageSettings() throws {
         guard #available(macOS 14.0, *) else { return }
+        let iconURL = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("Sources/UsageHUD/Resources/AppIcon.icns")
+        let app = NSApplication.shared
+        let originalIcon = app.applicationIconImage
+        app.applicationIconImage = try #require(NSImage(contentsOf: iconURL))
+        defer { app.applicationIconImage = originalIcon }
+
         let domain = "usaige.render.language.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: domain))
         defer { defaults.removePersistentDomain(forName: domain) }
         defaults.set(AppLanguage.simplifiedChinese.rawValue, forKey: AppLanguage.defaultsKey)
         let settings = HUDSettings(defaults: defaults)
+        settings.showsDockIcon = false
         let status = LocalToolStatusRegistry(detectInstallations: { [] })
         let usage = UsageStore(provider: FixedUsageProvider(.success(.authenticated([]))), monitorsNetworkChanges: false)
         let preferences = HUDSettingsRootView(

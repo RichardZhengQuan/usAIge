@@ -273,9 +273,8 @@ actor ClaudeUsageProvider: LocalUsageProviding {
         ("seven_day_oauth_apps", "claude_oauth_apps", "OAuth apps"),
     ]
     private static let mainWindowKeys: Set<String> = ["five_hour", "seven_day"]
-    /// The Claude app records a reading every few minutes while it runs; an
-    /// older one means it has quit, and its numbers are no longer current.
-    static let claudeAppMaximumAge: TimeInterval = 30 * 60
+    /// Claude can pause quota reporting while its app and sessions keep running.
+    static let claudeAppMaximumAge = ClaudeDesktopUsageCache.maximumAge
 
     private let credentials: any ClaudeCredentialSource
     private let http: any UsageHTTPClient
@@ -368,7 +367,7 @@ actor ClaudeUsageProvider: LocalUsageProviding {
     }
 
     func refreshLocalUsage() async -> AccountUsageResult? {
-        if let fromApp = claudeAppResult() {
+        if let fromApp = claudeAppResult(includeLastReport: true) {
             await report(fromApp.status)
             return fromApp.result
         }
@@ -378,10 +377,25 @@ actor ClaudeUsageProvider: LocalUsageProviding {
         return .authenticated([])
     }
 
-    private func claudeAppResult(requireCachedUsage: Bool = false) -> (result: AccountUsageResult, status: LocalToolStatus)? {
+    private func claudeAppResult(requireCachedUsage: Bool = false, includeLastReport: Bool = false)
+        -> (result: AccountUsageResult, status: LocalToolStatus)? {
         guard let sample = claudeApp.latestSample() else { return nil }
         let date = now()
-        guard (0...Self.claudeAppMaximumAge).contains(date.timeIntervalSince(sample.recordedAt)) else { return nil }
+        let age = date.timeIntervalSince(sample.recordedAt)
+        guard (0...ClaudeDesktopUsageCache.windowLookback).contains(age) else { return nil }
+        if age > Self.claudeAppMaximumAge {
+            guard includeLastReport, sample.organizationID.flatMap(UUID.init(uuidString:)) != nil else { return nil }
+            // Historical values are a card status only. Drop each window at its
+            // reported reset and keep them out of live snapshots and notifications.
+            let last = ClaudeAppUsageSample(
+                recordedAt: sample.recordedAt,
+                sessionPercent: (sample.sessionResetAt ?? .distantPast) > date ? sample.sessionPercent : nil,
+                weeklyPercent: (sample.weeklyResetAt ?? .distantPast) > date ? sample.weeklyPercent : nil,
+                sessionResetAt: sample.sessionResetAt, weeklyResetAt: sample.weeklyResetAt
+            )
+            guard let snapshot = Self.snapshots(fromClaudeApp: last, planType: nil).first else { return nil }
+            return (.authenticated([]), .lastReportedClaudeUsage(snapshot))
+        }
         if let cache = sample.cachedUsage,
            (0...Self.claudeAppMaximumAge).contains(date.timeIntervalSince(cache.recordedAt)),
            let payload = ClaudeDesktopUsageCache.validatedPayload(cache.payload, now: date) {

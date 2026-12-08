@@ -11,9 +11,9 @@ options:
 settings:
   base:
     CODE_SIGN_STYLE: Automatic
-    CURRENT_PROJECT_VERSION: 2
+    CURRENT_PROJECT_VERSION: 64
     DEVELOPMENT_TEAM: Q66R79SK5A
-    MARKETING_VERSION: 0.2.1
+    MARKETING_VERSION: 0.2.39
     SWIFT_VERSION: 6.0
   configs:
     Debug:
@@ -28,6 +28,8 @@ targets:
     deploymentTarget: "18.0"
     sources:
       - path: ../iOS/App
+      - path: Config/PrivacyInfo.xcprivacy
+        buildPhase: resources
       - path: ../iOS/Shared
     settings:
       base:
@@ -65,8 +67,15 @@ targets:
         PRODUCT_NAME: UsageWidget
         SKIP_INSTALL: true
         TARGETED_DEVICE_FAMILY: "1,2"
+      configs:
+        Debug:
+          APS_ENVIRONMENT: development
+        Release:
+          APS_ENVIRONMENT: production
     attributes:
       SystemCapabilities:
+        com.apple.Push:
+          enabled: 1
         com.apple.ApplicationGroups.iOS:
           enabled: 1
 
@@ -76,13 +85,16 @@ targets:
     deploymentTarget: "10.0"
     sources:
       - path: WatchApp
+      - path: Config/PrivacyInfo.xcprivacy
+        buildPhase: resources
       - path: WatchWidget/UsageComplication.swift
       - path: Shared
       - path: ../iOS/Shared/Watch
+      - path: ../iOS/Shared/Persistence/CoordinatedFile.swift
       - path: ../iOS/Shared/Modern
       - path: ../iOS/Shared/ToolMarks.xcassets
       - path: ../iOS/App/Assets.xcassets
-      - path: ../iOS/App/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+      - path: ../iOS/App/Assets.xcassets/AppIcon.appiconset/WatchAppIcon.png
         buildPhase: resources
     settings:
       base:
@@ -107,6 +119,7 @@ targets:
       - path: WatchWidget
       - path: Shared
       - path: ../iOS/Shared/Watch
+      - path: ../iOS/Shared/Persistence/CoordinatedFile.swift
       - path: ../iOS/Shared/Modern
       - path: ../iOS/Shared/ToolMarks.xcassets
     settings:

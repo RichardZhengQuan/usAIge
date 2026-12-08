@@ -160,12 +160,13 @@ private func simpleIndex(filenames: [String], packedInfo: UInt64 = 256) -> Data 
     }
 
     @Test func onlyTheExactCurrentOrganizationEndpointIsRead() {
-        for query in ["", "?skip_spend=1", "?cedar_ember=1&skip_spend=1"] {
+        for query in ["", "?via=plan", "?skip_spend=1", "?cedar_ember=1&skip_spend=1"] {
             #expect(SimpleUsageFixture(key: fixtureKey(query: query)).parse() != nil)
         }
         #expect(SimpleUsageFixture(key: "1/0/_dk_https://claude.ai https://claude.ai " + String(fixtureKey().dropFirst(4))).parse() != nil)
         let invalidKeys = [
             fixtureKey(organization: "44444444-4444-4444-8444-444444444444"),
+            fixtureKey(query: "?via=other"), fixtureKey(query: "?via=plan&unknown=1"),
             fixtureKey(query: "?unknown=1"), fixtureKey(query: "?skip_spend=1&unknown=1"),
             fixtureKey(query: "#fragment"), "1/123/" + String(fixtureKey().dropFirst(4)),
             "1/0/https://attacker.invalid/" + String(fixtureKey().dropFirst(4)),
@@ -281,7 +282,7 @@ private func simpleIndex(filenames: [String], packedInfo: UInt64 = 256) -> Data 
         let directory = home.appendingPathComponent("Library/Application Support/Claude/Cache/Cache_Data")
         try FileManager.default.createDirectory(at: directory.appendingPathComponent("index-dir"), withIntermediateDirectories: true)
         let older = SimpleUsageFixture(fetchedAt: cacheTestNow.addingTimeInterval(-20))
-        let newer = SimpleUsageFixture(key: fixtureKey(query: "?skip_spend=1"), fetchedAt: cacheTestNow.addingTimeInterval(-10))
+        let newer = SimpleUsageFixture(key: fixtureKey(query: "?via=plan"), fetchedAt: cacheTestNow.addingTimeInterval(-10))
         try older.data.write(to: directory.appendingPathComponent(older.filename))
         try newer.data.write(to: directory.appendingPathComponent(newer.filename))
         let indexURL = directory.appendingPathComponent("index-dir/the-real-index")

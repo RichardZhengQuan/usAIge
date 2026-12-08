@@ -150,10 +150,10 @@ struct QuotaRow: View {
         }
 
         return HStack(alignment: dynamicTypeSize.isAccessibilitySize ? .top : .center, spacing: 8) {
-            ToolMarkTile(
-                kind: ToolMarkKind(toolName: tool.name, symbolName: tool.symbolName),
-                fallbackSymbol: tool.symbolName
-            )
+            ToolMark(toolName: tool.name, symbolName: tool.symbolName)
+                .foregroundStyle(.primary)
+                .padding(4)
+                .frame(width: 30, height: 30)
             if !isExpanded, tool.otherLimitCount > 0 {
                 let caption = limitCaption
                     .font(.caption)

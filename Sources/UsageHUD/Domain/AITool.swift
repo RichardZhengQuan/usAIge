@@ -275,72 +275,24 @@ enum AIToolLauncher {
 struct AIToolIcon: View {
     let tool: AIToolDescriptor
     var size: CGFloat = 24
-    var showsContrastHalo = false
-    var contrastHaloColor: Color?
-
-    /// Monochrome template icons shipped inside the installed apps, in
-    /// preference order. These are the vendors' own marks, so they win over
-    /// the built-in vector marks whenever the app is present.
-    nonisolated static func templateIconCandidates(for id: AIToolID) -> [String] {
-        switch id {
-        case .chatGPT: ["chatgptTemplate@2x.png", "chatgptTemplate.png"]
-        case .claude: ["TrayIconTemplate@2x.png", "TrayIconTemplate.png"]
-        default: []
-        }
-    }
-
-    private var monochromeImage: NSImage? {
-        if let bundled = BundledToolMark.image(for: tool.id) { return bundled }
-        let candidates = Self.templateIconCandidates(for: tool.id)
-        guard !candidates.isEmpty,
-              let applicationURL = AIToolLauncher.applicationURL(for: tool) else { return nil }
-        let resources = applicationURL.appendingPathComponent("Contents/Resources")
-        for name in candidates {
-            let url = resources.appendingPathComponent(name)
-            if let image = NSImage(contentsOf: url) {
-                image.isTemplate = true
-                return image
-            }
-        }
-        return nil
-    }
 
     var body: some View {
         Group {
-            if let monochromeImage {
-                Image(nsImage: monochromeImage)
+            if let image = BundledToolMark.image(for: tool.id) {
+                Image(nsImage: image)
                     .resizable()
-                    .interpolation(.high)
                     .renderingMode(.template)
-                    .foregroundColor(.primary)
-            } else if BrandMark.hasMark(for: tool.id) {
-                BrandMarkView(toolID: tool.id)
-                    .padding(size * 0.1)
-                    .foregroundColor(.primary)
+                    .interpolation(.high)
+                    .scaledToFit()
             } else {
                 Image(systemName: tool.systemImage)
                     .resizable()
                     .scaledToFit()
-                    .padding(size * 0.22)
-                    .foregroundColor(.primary)
+                    .padding(size * 0.16)
             }
         }
+        .foregroundColor(.primary)
         .frame(width: size, height: size)
-        .background(contrastHalo)
         .accessibilityHidden(true)
-    }
-
-    @ViewBuilder
-    private var contrastHalo: some View {
-        if showsContrastHalo {
-            Circle()
-                .fill(
-                    (contrastHaloColor ?? Color(NSColor.windowBackgroundColor))
-                        .opacity(0.38)
-                )
-                .frame(width: size + 4, height: size + 4)
-                .blur(radius: 2)
-                .accessibilityHidden(true)
-        }
     }
 }

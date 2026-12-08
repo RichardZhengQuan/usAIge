@@ -45,7 +45,14 @@ struct ModernToolEntry: Identifiable {
         }
     }
 
-    var connectionSummary: String? { connection.map { UsageCardSummary.connection($0, tool: id) } }
+    func subtitle(for visibleLimits: [QuotaSnapshot], locale: Locale) -> String? {
+        if case let .lastReportedClaudeUsage(report) = connection {
+            let time = report.updatedAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(locale))
+            return AppLanguage.format("Last reported %@", locale: locale, time)
+        }
+        if visibleLimits.count == 1 { return visibleLimits.first?.displayName }
+        return connection.map { AppLanguage.text(UsageCardSummary.connection($0, tool: id), locale: locale) }
+    }
 }
 
 enum UsageCardSummary {
@@ -111,7 +118,7 @@ enum UsageCardSummary {
         case .rateLimited: "Usage checks are rate limited"
         case .failed: "Unable to read usage"
         case .connected, .connectedThroughClaudeApp, .connectedThroughClaudeAppCache,
-             .connectedThroughClaudeBridge, .waitingForClaudeUsage: "Waiting for a quota reading"
+             .connectedThroughClaudeBridge, .lastReportedClaudeUsage, .waitingForClaudeUsage: "Waiting for a quota reading"
         }
     }
 }
@@ -133,14 +140,14 @@ enum ModernToolList {
     static func installedSections(
         installed: Set<AIToolID>, snapshots: [QuotaSnapshot], settings: HUDSettings, editing: Bool,
         status: (AIToolID) -> LocalToolStatus
-    ) -> (withReadings: [ModernToolEntry], notConnected: [ModernToolEntry]) {
+    ) -> (monitored: [ModernToolEntry], notConnected: [ModernToolEntry]) {
         let buckets = Dictionary(grouping: settings.inDisplayOrder(snapshots), by: \.toolID)
         var remaining = editing ? installed : installed.subtracting(settings.hiddenToolIDs)
-        var withReadings: [ModernToolEntry] = []
+        var monitored: [ModernToolEntry] = []
         var notConnected: [ModernToolEntry] = []
         for id in settings.toolOrder + AIToolID.builtInIDs where remaining.remove(id) != nil {
             if let limits = buckets[id] {
-                withReadings.append(ModernToolEntry(id: id, limits: limits))
+                monitored.append(ModernToolEntry(id: id, limits: limits))
                 continue
             }
             let reported = status(id)
@@ -148,9 +155,16 @@ enum ModernToolList {
             // or CLI that hasn't created those files yet still has a card.
             let state: LocalToolStatus = reported == .notInstalled || (id == .chatGPT && reported == .unknown)
                 ? .signedOut : reported
-            notConnected.append(ModernToolEntry(id: id, limits: [], connection: state))
+            switch state {
+            case let .lastReportedClaudeUsage(report):
+                monitored.append(ModernToolEntry(id: id, limits: [report], connection: state))
+            case .waitingForClaudeUsage:
+                monitored.append(ModernToolEntry(id: id, limits: [], connection: state))
+            default:
+                notConnected.append(ModernToolEntry(id: id, limits: [], connection: state))
+            }
         }
-        return (withReadings, notConnected)
+        return (monitored, notConnected)
     }
 }
 
@@ -183,12 +197,30 @@ struct ModernUsageBoard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            if let installed = localToolStatus.installedTools {
+            if AppDistribution.isAppStore {
+                let entries = ModernToolList.readingEntries(settings.ordered(store.visibleSnapshots))
+                if case .stale = store.state {
+                    Label("Showing the last reading. Reconnecting…", systemImage: "clock.arrow.circlepath")
+                        .font(.callout).foregroundStyle(.secondary)
+                }
+                if entries.isEmpty {
+                    ModernCard {
+                        if store.state == .connecting {
+                            ProgressView("Checking usage…").controlSize(.small)
+                        } else {
+                            Text("Pair a compatible remote tool to see its usage here.", bundle: AppLanguage.resourceBundle)
+                                .font(.callout).foregroundStyle(.secondary)
+                        }
+                    }
+                } else {
+                    ForEach(entries) { entry in card(entry) }
+                }
+            } else if let installed = localToolStatus.installedTools {
                 let sections = ModernToolList.installedSections(
                     installed: installed, snapshots: store.visibleSnapshots, settings: settings,
                     editing: editing, status: localToolStatus.status(for:)
                 )
-                if sections.withReadings.isEmpty && sections.notConnected.isEmpty {
+                if sections.monitored.isEmpty && sections.notConnected.isEmpty {
                     ModernCard {
                         Text(LocalizedStringKey(installed.isEmpty ? "No supported AI tools found on this Mac."
                                               : "All installed tools are hidden. Choose Edit to show them."), bundle: AppLanguage.resourceBundle)
@@ -197,13 +229,13 @@ struct ModernUsageBoard: View {
                 } else if store.state == .connecting && !editing {
                     ProgressView("Checking usage…").controlSize(.small)
                 } else {
-                    ForEach(sections.withReadings) { entry in card(entry) }
+                    ForEach(sections.monitored) { entry in card(entry) }
                     if !sections.notConnected.isEmpty {
                         Text("Not connected")
                             .font(.title3.weight(.semibold))
                             .accessibilityAddTraits(.isHeader)
                             .padding(.horizontal, 4)
-                            .padding(.top, sections.withReadings.isEmpty ? 0 : 12)
+                            .padding(.top, sections.monitored.isEmpty ? 0 : 12)
                         ForEach(sections.notConnected) { entry in card(entry) }
                     }
                 }
@@ -219,18 +251,18 @@ struct ModernUsageBoard: View {
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .task(id: detectionRevision) {
-            await localToolStatus.refreshInstallations()
+            if !AppDistribution.isAppStore { await localToolStatus.refreshInstallations() }
         }
     }
 
     // MARK: Cards
 
     private func card(_ entry: ModernToolEntry) -> some View {
-        let tool = AIToolDescriptor.descriptor(for: entry.id)
+        let tool = entry.limits.first.map { AIToolDescriptor.descriptor(for: $0) }
+            ?? AIToolDescriptor.descriptor(for: entry.id)
         let isShown = isToolShown(entry.id)
         let limits = editing ? entry.limits : entry.limits.filter { !settings.hiddenBucketIDs.contains($0.id) }
-        let subtitle = limits.count == 1 ? limits.first?.displayName
-            : entry.connectionSummary.map { AppLanguage.text($0, locale: locale) }
+        let subtitle = entry.subtitle(for: limits, locale: locale)
         let disclosure = Self.disclosure(for: entry.id, editing: editing, saved: $expandedTools)
         let showsDetails = disclosure?.wrappedValue ?? false
         return ModernCard(padding: 16) {
@@ -277,7 +309,7 @@ struct ModernUsageBoard: View {
                             }
                             if showsDetails {
                                 Divider()
-                                if let status = entry.status, let connection = entry.connection {
+                                if entry.limits.isEmpty, let status = entry.status, let connection = entry.connection {
                                     UsageConnectionActions(tool: tool, connection: connection, status: status, store: store,
                                                            enableReading: { optInBinding(for: entry.id).wrappedValue = true })
                                 } else if limits.isEmpty {
@@ -352,10 +384,11 @@ struct ModernUsageBoard: View {
         .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
 
         if let disclosure {
+            let state = AppLanguage.text(disclosure.wrappedValue ? "Expanded" : "Collapsed", locale: locale)
             Button { disclosure.wrappedValue.toggle() } label: { header.contentShape(Rectangle()) }
                 .buttonStyle(.plain)
                 .accessibilityLabel(AppLanguage.format("%@ details", locale: locale, tool.name))
-                .accessibilityValue(AppLanguage.text(disclosure.wrappedValue ? "Expanded" : "Collapsed", locale: locale))
+                .accessibilityValue([subtitle, state].compactMap { $0 }.joined(separator: ", "))
                 .accessibilityIdentifier("usage.details.\(tool.id.rawValue)")
                 .help(AppLanguage.format(disclosure.wrappedValue ? "Hide %@ details" : "Show %@ details", locale: locale, tool.name))
         } else {
@@ -505,11 +538,13 @@ enum UsageConnectionAction: Equatable {
     case download(URL)
     case enableReading
 
-    static func action(for tool: AIToolID, status: LocalToolStatus, installedApp: URL?) -> Self? {
+    static func action(for tool: AIToolID, status: LocalToolStatus, installedApp: URL?, appIsRunning: Bool = false) -> Self? {
         switch status {
         case .optInRequired:
             return LocalToolOptIn.optInToolIDs.contains(tool) ? .enableReading : nil
-        case .waitingForClaudeUsage, .signedOut, .credentialExpired, .missingScope,
+        case .waitingForClaudeUsage:
+            return appIsRunning ? nil : installedApp.map(Self.openApp)
+        case .signedOut, .credentialExpired, .missingScope,
              .apiKeyOnly, .apiKeyHelperSignInExpired, .keychainAccessDenied:
             if let installedApp { return .openApp(installedApp) }
             switch tool {
@@ -535,8 +570,11 @@ private struct UsageConnectionActions: View {
     @State private var openFailed = false
 
     var body: some View {
+        let waitingInRunningApp = connection == .waitingForClaudeUsage && tool.bundleIdentifiers.contains {
+            !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty
+        }
         let action = UsageConnectionAction.action(for: tool.id, status: connection,
-                                                  installedApp: AIToolLauncher.applicationURL(for: tool))
+                                                  installedApp: AIToolLauncher.applicationURL(for: tool), appIsRunning: waitingInRunningApp)
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 12) {
                 message.fixedSize()
@@ -563,10 +601,7 @@ private struct UsageConnectionActions: View {
                 .foregroundStyle(Color.orange)
                 .fixedSize(horizontal: false, vertical: true)
         } else {
-            let text = connection == .waitingForClaudeUsage
-                ? "In Claude, open Settings → Usage. usAIge picks up the new reading automatically."
-                : status.text
-            Text(AppLanguage.text(text, locale: locale))
+            Text(AppLanguage.text(status.text, locale: locale))
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

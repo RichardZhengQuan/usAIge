@@ -55,6 +55,16 @@ struct ModernResourcePage: View {
                         memoryContent(PaperweightData.memory(summary: summary, running: board.running, systemUsage: memoryUsage),
                                       board: board, now: now)
                     }
+                } else if AppDistribution.isAppStore {
+                    let disk = store.diskSpace
+                    VStack(alignment: .leading, spacing: 24) {
+                        heading("Storage")
+                        figureCard(
+                            value: disk.map { BoardText.bytes($0.availableBytes) } ?? "–",
+                            unit: disk.map { AppLanguage.format("free of %@", locale: locale, BoardText.bytes($0.totalBytes)) } ?? "",
+                            configuration: RailPaperweightData.storage(disk)
+                        )
+                    }
                 } else {
                     VStack(alignment: .leading, spacing: 24) {
                         storageContent(storage, board: board, picks: picks, now: now)
@@ -191,15 +201,16 @@ struct ModernResourcePage: View {
                 : nil,
             configuration: storage
         )
+        ProjectScanSection(store: store)
         ModernSection(title: "Categories") {
             ModernNavigationRow(
                 symbol: "folder.fill", color: ModernPalette.worktrees, title: "Worktrees",
-                subtitle: "Folders AI tools work in, without their build cache",
+                subtitle: "Scanned worktrees, excluding build caches",
                 value: amount("wt", in: storage), action: { presentation.open(.worktrees) }
             )
             ModernNavigationRow(
                 symbol: "hammer.fill", color: ModernPalette.buildCache, title: "Build cache",
-                subtitle: "Inside worktree folders. A build makes it again.",
+                subtitle: "Build caches inside scanned worktrees",
                 value: amount("cache", in: storage), isExpanded: expanded.contains("cat|cache"),
                 action: { toggle("cat|cache") }
             )
@@ -213,7 +224,7 @@ struct ModernResourcePage: View {
             if expanded.contains("cat|tool") { toolRows() }
             ModernNavigationRow(
                 symbol: "macwindow", color: ModernPalette.system, title: "macOS and apps",
-                subtitle: "The system, apps and your own files. usAIge doesn't clear these.",
+                subtitle: "The system, apps, and other storage outside this scan",
                 value: amount("other", in: storage)
             )
         }

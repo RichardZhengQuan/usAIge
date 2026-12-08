@@ -1,7 +1,7 @@
 # Publishing a macOS release on pmrichq.com
 
-The macOS release has two public destinations: the GitHub release assets and
-the website/update feed at `https://pmrichq.com/project/usaige/`. Publishing the
+Publish the macOS installer and update feed at `https://pmrichq.com/project/usaige/`
+from the tested release on the usAIge GitLab main branch. Publishing the
 static website uses the dedicated `/var/www/usaige/` tree on the existing VPS.
 The relay service has its own deployment script and persistent SQLite database;
 see [relay-vps.md](relay-vps.md).
@@ -10,7 +10,7 @@ see [relay-vps.md](relay-vps.md).
 
 Update the app's version/build in `Sources/UsageHUD/Resources/Info.plist`, bundled release
 notes, the homepage release links/version, and their release assertions before
-building. For this release the next version is **0.2.31**, build **53**. The
+building. For this release the next version is **0.2.39**, build **64**. The
 update controller compares build numbers, so each subsequent release must
 increase the build.
 
@@ -130,26 +130,26 @@ back that release.
 The script does not prune releases. Keep historical downloads reachable when
 planning disk cleanup; old versions of the app can hold earlier manifest URLs.
 
-## Publish GitHub assets and verify the release
+## Optional GitHub release assets
 
-After the PR is merged and required checks pass, push a version tag against
+For a separately requested GitHub release, after the corresponding GitHub PR is merged and required checks pass, push a version tag against
 the exact merged commit. `.github/workflows/release.yml` validates the tag,
 metadata, signed manifest, and disk image, then publishes the native assets
 and website archive using GitHub Actions’ repository token. This does not
 require local GitHub CLI authentication or Keychain access.
 
 ```sh
-git tag v0.2.31 <exact-merged-commit>
-git push origin refs/tags/v0.2.31
+git tag v0.2.39 <exact-merged-commit>
+git push origin refs/tags/v0.2.39
 ```
 
-Wait for the release workflow to succeed before activating the VPS. For a
+When publishing both channels, wait for the release workflow to succeed before activating the VPS. For a
 manual publication, use a release body file to preserve prose and newlines.
-For version 0.2.31, the native assets are:
+For version 0.2.39, the native assets are:
 
 ```text
-dist/usAIge-0.2.31-alpha.dmg
-dist/usAIge-0.2.31-alpha.dmg.sha256
+dist/usAIge-0.2.39-alpha.dmg
+dist/usAIge-0.2.39-alpha.dmg.sha256
 ```
 
 If attaching a website archive as a release asset, archive the contents of
@@ -157,7 +157,9 @@ If attaching a website archive as a release asset, archive the contents of
 does not activate the VPS website/update feed; run the static deployment script
 for that publication step.
 
-Verify the GitHub release tag commit and asset digests, the public homepage
+## Verify publication
+
+For GitHub releases, verify the tag commit and asset digests. For the website, verify the public homepage
 version/download/checksum links, the public signed `update.json`, the actual
 downloaded DMG hash, and relay health. Retain the exact version/build, commit,
 release URL, activated VPS directory, and verification results as evidence.

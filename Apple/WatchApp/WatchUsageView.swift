@@ -92,9 +92,9 @@ struct WatchUsageView: View {
                 syncMessage(
                     symbol: model.canRefresh ? "iphone.and.arrow.forward" : "iphone.slash",
                     title: model.canRefresh ? "Limits Unavailable" : "iPhone Unavailable",
-                    detail: model.errorMessage ?? (model.canRefresh
+                    detail: model.errorMessage ?? (model.hasCellularCredentials
                         ? "Connect a Mac, then sync."
-                        : "Open usAIge on your paired iPhone.")
+                        : "Open usAIge on this Watch once with your paired iPhone nearby to enable complication updates.")
                 )
 
                 Button(model.canRefresh ? "Sync Now" : "Try Again", action: model.refresh)
@@ -158,7 +158,8 @@ private struct WatchQuotaRow: View {
                 primary: limit.primary.remainingPercent,
                 secondary: limit.secondary?.remainingPercent,
                 size: 46,
-                isDimmed: isStale
+                isDimmed: isStale,
+                centerSize: 20
             ) {
                 ToolMark(toolName: tool.displayName, symbolName: tool.symbolName)
                     .foregroundStyle(.primary)

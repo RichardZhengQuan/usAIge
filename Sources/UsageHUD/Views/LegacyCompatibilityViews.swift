@@ -18,7 +18,7 @@ struct LegacyHUDView: View {
     private var snapshots: [QuotaSnapshot] { settings.ordered(availableSnapshots) }
     private var desiredSize: CGSize {
         // A legacy row places its icon beside the title and percentage.
-        let naturalWidth = max(ceil(216 * settings.textSize.factor), labelWidth + 62)
+        let naturalWidth = max(ceil(160 * settings.textSize.factor), labelWidth + 62)
         let maximumWidth = (screenState.visibleWidth - 2 * PanelPositioner.inset) / settings.scale
         let maximumHeight = HUDMetrics.maximumRailHeight(visibleHeight: screenState.visibleHeight, scale: settings.scale)
         let rowsHeight = HUDMetrics.railHeight(
@@ -217,8 +217,8 @@ struct LegacyHUDSettingsRootView: View {
 
                 Divider()
                 Text("Startup").font(.headline)
-                Toggle("Show icon in menu bar", isOn: $settings.showsMenuBarIcon)
-                Toggle("Show icon in Dock", isOn: $settings.showsDockIcon)
+                IconVisibilityToggle(location: .menuBar, isOn: $settings.showsMenuBarIcon)
+                IconVisibilityToggle(location: .dock, isOn: $settings.showsDockIcon)
                 Toggle("Open usAIge at login", isOn: launchAtLoginBinding)
                     .disabled(!launchAtLogin.isSupported)
                 if !launchAtLogin.isSupported {
@@ -254,22 +254,7 @@ struct LegacyHUDSettingsRootView: View {
                 }
 
                 Divider()
-                Text("Software Update").font(.headline)
-                Text("Current version \(updateController.currentVersionText)")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                Text(updateController.statusText).font(.caption)
-                Button("What’s New") {
-                    NSApp.sendAction(
-                        #selector(AppDelegate.showWhatsNewWindow(_:)),
-                        to: nil,
-                        from: nil
-                    )
-                }
-                Button(updateController.primaryButtonTitle) {
-                    Task { await updateController.performPrimaryAction() }
-                }
-                .disabled(!updateController.canPerformPrimaryAction)
+                softwareUpdateSection
 
                 Divider()
                 Text("Send Feedback").font(.headline)
@@ -302,6 +287,28 @@ struct LegacyHUDSettingsRootView: View {
                 Button("Quit usAIge") { NSApplication.shared.terminate(nil) }
             }
             .padding(24)
+        }
+    }
+
+    private var softwareUpdateSection: some View {
+        Group {
+            Text("Software Update", bundle: AppLanguage.resourceBundle).font(.headline)
+            Text(AppLanguage.format("Current version %@", updateController.currentVersionText))
+                .font(.caption)
+                .foregroundColor(.secondary)
+            Text(AppLanguage.text(updateController.statusText)).font(.caption)
+                .id(SettingsUpdateRowReader.rowID)
+            Button(AppLanguage.text("What’s New")) {
+                NSApp.sendAction(
+                    #selector(AppDelegate.showWhatsNewWindow(_:)),
+                    to: nil,
+                    from: nil
+                )
+            }
+            Button(AppLanguage.text(updateController.primaryButtonTitle)) {
+                Task { await updateController.performPrimaryAction() }
+            }
+            .disabled(!updateController.canPerformPrimaryAction)
         }
     }
 

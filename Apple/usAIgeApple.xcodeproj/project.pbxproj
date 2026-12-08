@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		941D892788D1499181BB8A63 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = F83EE9C0A1214C2DBFA20118 /* PrivacyInfo.xcprivacy */; };
+		33B61C1D8117459E810889B1 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = F83EE9C0A1214C2DBFA20118 /* PrivacyInfo.xcprivacy */; };
 		94CCC5DCD320980D67369784 /* ResetCreditBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18951723002C249225D6C684 /* ResetCreditBadge.swift */; };
 		AA6C2E3C6E3F8CE9D1D1FCDA /* ResetCreditBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18951723002C249225D6C684 /* ResetCreditBadge.swift */; };
 		882281C5C7AF41E8FB408F85 /* ResetCreditBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18951723002C249225D6C684 /* ResetCreditBadge.swift */; };
@@ -58,25 +60,31 @@
 		6916DF307151C6D5C8010EF2 /* UsageVisualStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0163A35B45BF0193FFE2C09B /* UsageVisualStyle.swift */; };
 		7AA43C3A695C5A0AD5345C4F /* usAIgeWatchWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 6E6191009ECBE6AD6695C453 /* usAIgeWatchWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		7C68E7984AF094D08F469355 /* RemoteUsageClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BB1D76EE9A1B7EDFDD128B5 /* RemoteUsageClient.swift */; };
+		B4C7D217911F7D5F219EAD45 /* WidgetRelayRefresh.swift in Sources */ = {isa = PBXBuildFile; fileRef = E83092BBF0861DF54780D3DC /* WidgetRelayRefresh.swift */; };
 		7FA3AF889C8DBA75B726A25D /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9497029FAEFA3DF008F19B56 /* DashboardView.swift */; };
 		838EE98727317A73C0879D38 /* JSONFileStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = E88FF0BC3A39736F30433687 /* JSONFileStorage.swift */; };
+		B89774260165CD5E85D72EBD /* CoordinatedFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10B34E2FCB64561FB304A958 /* CoordinatedFile.swift */; };
 		8746142D5562C9E609EFB988 /* QuotaSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 158D248D5A3A52AFFBBD6153 /* QuotaSnapshot.swift */; };
 		882702FEF2245C12573F442C /* RemoteQuotaPayloadDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E4120E2C8BEC73CB3962E9D /* RemoteQuotaPayloadDecoder.swift */; };
 		89BD4A2ABB3F96A451920D11 /* WatchSnapshotFileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E8587899BEB827DA8F42181 /* WatchSnapshotFileStore.swift */; };
+		0BBC9B455A9AF6BA124AC051 /* CoordinatedFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10B34E2FCB64561FB304A958 /* CoordinatedFile.swift */; };
+		877E451203A160E50E2F7A4A /* WatchRelaySync.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A0B0E49367F95BD102C492 /* WatchRelaySync.swift */; };
 		8B3FD3F55EC4B5E67AD2B5A7 /* SharedQuotaCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A9F5DE46224E3024A052296 /* SharedQuotaCache.swift */; };
+		323261F15C43C054EED928C2 /* RelaySharedState.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDC200D44FB3A27FED43366B /* RelaySharedState.swift */; };
 		8F16DBFCB7645A2A89730B36 /* KeychainTokenVault.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A6891CA0C866A84F1802B5A /* KeychainTokenVault.swift */; };
 		9547C8AA7D4171543426EAC0 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 263191A755BAA8B44965A7A0 /* RootView.swift */; };
 		A66C9E762A2D2065CB5D3CDF /* WatchUsageModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 152208FB008DFB7878AAE0B8 /* WatchUsageModel.swift */; };
 		A77F37D4BB4C1F0A28750AF8 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B40D91178C457E64933BA17 /* AppModel.swift */; };
 		A81A9E3EDE5E115343D04FEA /* WatchUsageSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 272534A177E9E323D5B934EA /* WatchUsageSnapshot.swift */; };
 		A5C0D3E4F60718293A4B5C6D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6FC7614EF737DCD73A9DA265 /* Assets.xcassets */; };
-		D1C0A7E20260719000000001 /* AppIcon.png in Resources */ = {isa = PBXBuildFile; fileRef = D1C0A7E20260719000000002 /* AppIcon.png */; };
+		D1C0A7E20260719000000001 /* WatchAppIcon.png in Resources */ = {isa = PBXBuildFile; fileRef = D1C0A7E20260719000000002 /* WatchAppIcon.png */; };
 		A9C9B0CECD7974F67332DF7E /* UsAIgeIOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 748D7F8E8764CF75E137E7AD /* UsAIgeIOSApp.swift */; };
 		B09FFAD914ADD82AA2F84AB0 /* RefreshScheduleMetadata.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A320A032CF1CA5A368FC44E /* RefreshScheduleMetadata.swift */; };
 		B2840949CC73DE6E18967A6A /* QuotaTimelineProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E84F94942FEBC2B09F6F3D4 /* QuotaTimelineProvider.swift */; };
 		B905A2CCE56AE6265B77F2EA /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E6844339736DE677D45D067 /* AppGroup.swift */; };
 		BC642E16510A77BBF069CECD /* WatchSyncCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 174E061665888ACBCADB61E9 /* WatchSyncCoordinator.swift */; };
 		C2D8CBE498521A7A12A9EA85 /* SharedQuotaCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A9F5DE46224E3024A052296 /* SharedQuotaCache.swift */; };
+		72A40B1EE95CE99518E38198 /* RelaySharedState.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDC200D44FB3A27FED43366B /* RelaySharedState.swift */; };
 		C61B6436546AAD7DBCB8C3DD /* usAIgeWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 6E9251A6797046D9F323514C /* usAIgeWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		C996B81962852006BC3A0516 /* WatchUsageSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 272534A177E9E323D5B934EA /* WatchUsageSnapshot.swift */; };
 		D147D4AAACCF89B73E659917 /* usAIgeWatchWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB4888B646262C0A1D9AB091 /* usAIgeWatchWidgetBundle.swift */; };
@@ -89,8 +97,12 @@
 		F1E2D3C4B5A6978877665545 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1E2D3C4B5A6978877665544 /* SettingsView.swift */; };
 		F2FF7DBEB6FA47B3A8CE7781 /* WidgetLimitSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8E10F6ED27A4C378E99B841 /* WidgetLimitSelection.swift */; };
 		F6233B9011E34B36F2DA2F5E /* JSONFileStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = E88FF0BC3A39736F30433687 /* JSONFileStorage.swift */; };
+		6D147D9A8DD324C826FCF2AB /* CoordinatedFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10B34E2FCB64561FB304A958 /* CoordinatedFile.swift */; };
 		F72548760296B82EF40E4256 /* RemoteUsageClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BB1D76EE9A1B7EDFDD128B5 /* RemoteUsageClient.swift */; };
+		61C87AD5F46B0ED3C28D492D /* WidgetRelayRefresh.swift in Sources */ = {isa = PBXBuildFile; fileRef = E83092BBF0861DF54780D3DC /* WidgetRelayRefresh.swift */; };
 		FFB30A67BDCAA81A98766757 /* WatchSnapshotFileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E8587899BEB827DA8F42181 /* WatchSnapshotFileStore.swift */; };
+		38338D4BFC6D11EDD37157F9 /* CoordinatedFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10B34E2FCB64561FB304A958 /* CoordinatedFile.swift */; };
+		E898D48B7CED5FA71BF9E910 /* WatchRelaySync.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A0B0E49367F95BD102C492 /* WatchRelaySync.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -154,6 +166,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		F83EE9C0A1214C2DBFA20118 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; name = PrivacyInfo.xcprivacy; path = Config/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		18951723002C249225D6C684 /* ResetCreditBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResetCreditBadge.swift; sourceTree = "<group>"; };
 		E7CFD9CA3807FCCE5D4EA106 /* DemoWidgetCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoWidgetCache.swift; sourceTree = "<group>"; };
 		7B2BB28DFC93BA486F1AF99C /* ToolMarks.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = ToolMarks.xcassets; sourceTree = "<group>"; };
@@ -167,6 +180,7 @@
 		0BA0091D4F9B0B179A668075 /* ModernUsageStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModernUsageStyle.swift; sourceTree = "<group>"; };
 		0163A35B45BF0193FFE2C09B /* UsageVisualStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageVisualStyle.swift; sourceTree = "<group>"; };
 		0A9F5DE46224E3024A052296 /* SharedQuotaCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedQuotaCache.swift; sourceTree = "<group>"; };
+		FDC200D44FB3A27FED43366B /* RelaySharedState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelaySharedState.swift; sourceTree = "<group>"; };
 		152208FB008DFB7878AAE0B8 /* WatchUsageModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchUsageModel.swift; sourceTree = "<group>"; };
 		158D248D5A3A52AFFBBD6153 /* QuotaSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuotaSnapshot.swift; sourceTree = "<group>"; };
 		174E061665888ACBCADB61E9 /* WatchSyncCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSyncCoordinator.swift; sourceTree = "<group>"; };
@@ -175,10 +189,12 @@
 		272534A177E9E323D5B934EA /* WatchUsageSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchUsageSnapshot.swift; sourceTree = "<group>"; };
 		2E4120E2C8BEC73CB3962E9D /* RemoteQuotaPayloadDecoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteQuotaPayloadDecoder.swift; sourceTree = "<group>"; };
 		3E8587899BEB827DA8F42181 /* WatchSnapshotFileStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSnapshotFileStore.swift; sourceTree = "<group>"; };
+		B2A0B0E49367F95BD102C492 /* WatchRelaySync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchRelaySync.swift; sourceTree = "<group>"; };
 		4AA2252EA139FAA733344090 /* UsageWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageWidget.swift; sourceTree = "<group>"; };
 		59FE6262FE82BB83AABF25E0 /* WatchUsageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchUsageView.swift; sourceTree = "<group>"; };
 		5B40D91178C457E64933BA17 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		5BB1D76EE9A1B7EDFDD128B5 /* RemoteUsageClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteUsageClient.swift; sourceTree = "<group>"; };
+		E83092BBF0861DF54780D3DC /* WidgetRelayRefresh.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetRelayRefresh.swift; sourceTree = "<group>"; };
 		6E6191009ECBE6AD6695C453 /* usAIgeWatchWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = usAIgeWatchWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		6E84F94942FEBC2B09F6F3D4 /* QuotaTimelineProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuotaTimelineProvider.swift; sourceTree = "<group>"; };
 		6E9251A6797046D9F323514C /* usAIgeWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = usAIgeWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -197,9 +213,10 @@
 		B8AB3EAD0D261E2D01C7B0D2 /* QuotaRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuotaRow.swift; sourceTree = "<group>"; };
 		BB4888B646262C0A1D9AB091 /* usAIgeWatchWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = usAIgeWatchWidgetBundle.swift; sourceTree = "<group>"; };
 		CFCB83ACE67932543D3877F1 /* UsageComplication.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageComplication.swift; sourceTree = "<group>"; };
-		D1C0A7E20260719000000002 /* AppIcon.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = Assets.xcassets/AppIcon.appiconset/AppIcon.png; sourceTree = "<group>"; };
+		D1C0A7E20260719000000002 /* WatchAppIcon.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = Assets.xcassets/AppIcon.appiconset/WatchAppIcon.png; sourceTree = "<group>"; };
 		E8E10F6ED27A4C378E99B841 /* WidgetLimitSelection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetLimitSelection.swift; sourceTree = "<group>"; };
 		E88FF0BC3A39736F30433687 /* JSONFileStorage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONFileStorage.swift; sourceTree = "<group>"; };
+		10B34E2FCB64561FB304A958 /* CoordinatedFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoordinatedFile.swift; sourceTree = "<group>"; };
 		F1E2D3C4B5A6978877665544 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		FC9F126328C84F7B6F676D5A /* ToolsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolsView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -253,7 +270,9 @@
 			isa = PBXGroup;
 			children = (
 				E88FF0BC3A39736F30433687 /* JSONFileStorage.swift */,
+				10B34E2FCB64561FB304A958 /* CoordinatedFile.swift */,
 				0A9F5DE46224E3024A052296 /* SharedQuotaCache.swift */,
+				FDC200D44FB3A27FED43366B /* RelaySharedState.swift */,
 				2642C857CDF8F5D8C179C585 /* ToolConfigurationStore.swift */,
 			);
 			path = Persistence;
@@ -292,6 +311,7 @@
 			children = (
 				2E4120E2C8BEC73CB3962E9D /* RemoteQuotaPayloadDecoder.swift */,
 				5BB1D76EE9A1B7EDFDD128B5 /* RemoteUsageClient.swift */,
+				E83092BBF0861DF54780D3DC /* WidgetRelayRefresh.swift */,
 			);
 			path = Networking;
 			sourceTree = "<group>";
@@ -299,6 +319,7 @@
 		75A6174498D1E51B89EC2226 = {
 			isa = PBXGroup;
 			children = (
+				F83EE9C0A1214C2DBFA20118 /* PrivacyInfo.xcprivacy */,
 				B0CF516B8F40C4FE843B7AFB /* GPTUsage-watchOS */,
 				E027F8CB3936461A62B41354 /* Shared */,
 				00024D827157D2E435F712B0 /* WatchApp */,
@@ -324,7 +345,7 @@
 				E7CFD9CA3807FCCE5D4EA106 /* DemoWidgetCache.swift */,
 				24259DEE2D7FE60F7C2F76F6 /* ReadableWidth.swift */,
 				5B40D91178C457E64933BA17 /* AppModel.swift */,
-				D1C0A7E20260719000000002 /* AppIcon.png */,
+				D1C0A7E20260719000000002 /* WatchAppIcon.png */,
 				6FC7614EF737DCD73A9DA265 /* Assets.xcassets */,
 				869C3D31360AAF9CE92444C7 /* BackgroundRefreshCoordinator.swift */,
 				9497029FAEFA3DF008F19B56 /* DashboardView.swift */,
@@ -365,6 +386,7 @@
 				7E6844339736DE677D45D067 /* AppGroup.swift */,
 				0163A35B45BF0193FFE2C09B /* UsageVisualStyle.swift */,
 				3E8587899BEB827DA8F42181 /* WatchSnapshotFileStore.swift */,
+				B2A0B0E49367F95BD102C492 /* WatchRelaySync.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -481,6 +503,9 @@
 					BA8D1B7D2B1AE5246E8FFD7A = {
 						ProvisioningStyle = Automatic;
 						SystemCapabilities = {
+							com.apple.Push = {
+								enabled = 1;
+							};
 							com.apple.ApplicationGroups.iOS = {
 								enabled = 1;
 							};
@@ -548,6 +573,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				941D892788D1499181BB8A63 /* PrivacyInfo.xcprivacy in Resources */,
 				F66B6566D245E0DE30F7DFF2 /* ToolMarks.xcassets in Resources */,
 				4EF9FC59146C8FF72A7C9744 /* Assets.xcassets in Resources */,
 			);
@@ -557,9 +583,10 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				33B61C1D8117459E810889B1 /* PrivacyInfo.xcprivacy in Resources */,
 				951013F64B928C96AC278EE8 /* ToolMarks.xcassets in Resources */,
 				A5C0D3E4F60718293A4B5C6D /* Assets.xcassets in Resources */,
-				D1C0A7E20260719000000001 /* AppIcon.png in Resources */,
+				D1C0A7E20260719000000001 /* WatchAppIcon.png in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -579,6 +606,8 @@
 				293B4690BDD678546C9F8924 /* UsageComplication.swift in Sources */,
 				6916DF307151C6D5C8010EF2 /* UsageVisualStyle.swift in Sources */,
 				FFB30A67BDCAA81A98766757 /* WatchSnapshotFileStore.swift in Sources */,
+				38338D4BFC6D11EDD37157F9 /* CoordinatedFile.swift in Sources */,
+				E898D48B7CED5FA71BF9E910 /* WatchRelaySync.swift in Sources */,
 				4BCB7BBAD902F5368D70F855 /* WatchUsageSnapshot.swift in Sources */,
 				D147D4AAACCF89B73E659917 /* usAIgeWatchWidgetBundle.swift in Sources */,
 			);
@@ -600,6 +629,7 @@
 				5CBD44CA8422550282D1CF1E /* BackgroundRefreshCoordinator.swift in Sources */,
 				7FA3AF889C8DBA75B726A25D /* DashboardView.swift in Sources */,
 				838EE98727317A73C0879D38 /* JSONFileStorage.swift in Sources */,
+				B89774260165CD5E85D72EBD /* CoordinatedFile.swift in Sources */,
 				8F16DBFCB7645A2A89730B36 /* KeychainTokenVault.swift in Sources */,
 				1D75258402632AC2430BC410 /* QuotaRow.swift in Sources */,
 				8746142D5562C9E609EFB988 /* QuotaSnapshot.swift in Sources */,
@@ -607,9 +637,11 @@
 				27AF9B5C4E25A2D964B88BB5 /* RemoteQuotaPayloadDecoder.swift in Sources */,
 				207B708E0A733CFC8F77692E /* RemoteToolConfiguration.swift in Sources */,
 				F72548760296B82EF40E4256 /* RemoteUsageClient.swift in Sources */,
+				61C87AD5F46B0ED3C28D492D /* WidgetRelayRefresh.swift in Sources */,
 				9547C8AA7D4171543426EAC0 /* RootView.swift in Sources */,
 				F1E2D3C4B5A6978877665545 /* SettingsView.swift in Sources */,
 				C2D8CBE498521A7A12A9EA85 /* SharedQuotaCache.swift in Sources */,
+				72A40B1EE95CE99518E38198 /* RelaySharedState.swift in Sources */,
 				F077DD8321F3DE53F5124B87 /* ToolConfigurationStore.swift in Sources */,
 				234CE38BE98E1E0A925C5F17 /* ToolsView.swift in Sources */,
 				A9C9B0CECD7974F67332DF7E /* UsAIgeIOSApp.swift in Sources */,
@@ -630,6 +662,7 @@
 				CEDAFBE2FB3E0A41091BD006 /* ResetCountdown.swift in Sources */,
 				277610D5D5994556AD947EF4 /* ModernUsageStyle.swift in Sources */,
 				F6233B9011E34B36F2DA2F5E /* JSONFileStorage.swift in Sources */,
+				6D147D9A8DD324C826FCF2AB /* CoordinatedFile.swift in Sources */,
 				F09D926A788A42D5E77D8227 /* KeychainTokenVault.swift in Sources */,
 				27F90363A074DF759C831E55 /* QuotaSnapshot.swift in Sources */,
 				B2840949CC73DE6E18967A6A /* QuotaTimelineProvider.swift in Sources */,
@@ -637,7 +670,9 @@
 				882702FEF2245C12573F442C /* RemoteQuotaPayloadDecoder.swift in Sources */,
 				079859DD04849B5070F5E83E /* RemoteToolConfiguration.swift in Sources */,
 				7C68E7984AF094D08F469355 /* RemoteUsageClient.swift in Sources */,
+				B4C7D217911F7D5F219EAD45 /* WidgetRelayRefresh.swift in Sources */,
 				8B3FD3F55EC4B5E67AD2B5A7 /* SharedQuotaCache.swift in Sources */,
+				323261F15C43C054EED928C2 /* RelaySharedState.swift in Sources */,
 				E904EA0A96B1EA7B1FFFFD40 /* ToolConfigurationStore.swift in Sources */,
 				3CD1ECBCAD9EE41A926B6D20 /* UsageWidget.swift in Sources */,
 				E4E20551C708DD4454429E48 /* UsageWidgetEntryView.swift in Sources */,
@@ -660,6 +695,8 @@
 				D7456839ADAEFA3EFA7387F8 /* AppGroup.swift in Sources */,
 				600DAC805221A81911D675CB /* UsageVisualStyle.swift in Sources */,
 				89BD4A2ABB3F96A451920D11 /* WatchSnapshotFileStore.swift in Sources */,
+				0BBC9B455A9AF6BA124AC051 /* CoordinatedFile.swift in Sources */,
+				877E451203A160E50E2F7A4A /* WatchRelaySync.swift in Sources */,
 				A66C9E762A2D2065CB5D3CDF /* WatchUsageModel.swift in Sources */,
 				1395E17DF4EE8D96716D8580 /* WatchUsageSnapshot.swift in Sources */,
 				0A14F1E5F3F8C738EE76F5E7 /* WatchUsageView.swift in Sources */,
@@ -726,6 +763,7 @@
 		2CF70E3786D05F27581975D6 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				APS_ENVIRONMENT = production;
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = "$(SRCROOT)/../iOS/Configuration/UsageWidget.entitlements";
 				INFOPLIST_FILE = "$(SRCROOT)/../iOS/Configuration/UsageWidget-Info.plist";
@@ -778,7 +816,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 64;
 				DEVELOPMENT_TEAM = Q66R79SK5A;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -798,7 +836,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				MARKETING_VERSION = 0.2.1;
+				MARKETING_VERSION = 0.2.39;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -865,7 +903,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 64;
 				DEVELOPMENT_TEAM = Q66R79SK5A;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
@@ -879,7 +917,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				MARKETING_VERSION = 0.2.1;
+				MARKETING_VERSION = 0.2.39;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -893,6 +931,7 @@
 		54E9A933D4EF64B50E25A44B /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				APS_ENVIRONMENT = development;
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = "$(SRCROOT)/../iOS/Configuration/UsageWidget.entitlements";
 				INFOPLIST_FILE = "$(SRCROOT)/../iOS/Configuration/UsageWidget-Info.plist";

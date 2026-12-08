@@ -1,3 +1,4 @@
+import { createAPNsTransport } from "./apns.mjs";
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
 import { pathToFileURL } from "node:url";
@@ -87,11 +88,13 @@ export async function createRelayServer({
   environment = {},
   logger = message => console.error(message),
   shutdownTimeoutMs = 10_000,
+  openAPNsSession,
 } = {}) {
   const configuration = publicConfiguration(publicURL);
   if (!Number.isInteger(port) || port < 0 || port > 65_535) throw new Error("Invalid relay port.");
   const database = new SQLiteD1Database(databasePath);
-  const env = { DB: database };
+  const apns = createAPNsTransport({ logger, openSession: openAPNsSession });
+  const env = { DB: database, sendAPNs: apns.send };
   for (const key of apnsKeys) if (environment[key]) env[key] = environment[key];
   // Each server instance needs its own Worker's schema and APNs cache. This also
   // permits isolated database fixtures and clean restarts within one process.
@@ -189,6 +192,7 @@ export async function createRelayServer({
         });
       });
     },
+    drain() { return Promise.allSettled([...pendingBackgroundTasks]); },
     close() {
       closePromise ??= (async () => {
         let deadline;
@@ -203,6 +207,7 @@ export async function createRelayServer({
           .then(() => Promise.allSettled([...pendingBackgroundTasks]));
         await Promise.race([drained, timedOut]);
         clearTimeout(deadline);
+        apns.close();
         database.close();
       })();
       return closePromise;
