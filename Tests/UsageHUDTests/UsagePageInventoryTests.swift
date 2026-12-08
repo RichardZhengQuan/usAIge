@@ -84,9 +84,12 @@ import Testing
             #expect(subtitle == "Waiting for a quota reading")
         } else {
             #expect(card.limits == [last])
-            let time = last.updatedAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened)
-                .locale(Locale(identifier: "en_US")))
-            #expect(subtitle == "Last reported " + time)
+            #expect(subtitle?.hasPrefix("Last reported ") == true)
+            if #available(macOS 12.0, *) {
+                let time = last.updatedAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened)
+                    .locale(Locale(identifier: "en_US")))
+                #expect(subtitle == "Last reported " + time)
+            }
         }
     }
 }

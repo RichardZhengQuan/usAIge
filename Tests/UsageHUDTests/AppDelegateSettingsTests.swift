@@ -102,14 +102,28 @@ func menuUpdateRequestRevealsTheInlineRowInShortSettingsWindows(alreadyOpen: Boo
         if let scroll = view as? NSScrollView { return scroll }
         return view.subviews.lazy.compactMap { scrollView(in: $0) }.first
     }
+    // SwiftUI lays out and scrolls asynchronously, and a busy test runner can take
+    // well over 250 ms to do either, so wait for each state instead of a fixed time.
+    func eventually(_ condition: () -> Bool) async throws -> Bool {
+        let deadline = ContinuousClock.now + .seconds(5)
+        while !condition() {
+            if ContinuousClock.now >= deadline { return false }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        return true
+    }
+    let laidOut = try await eventually { scrollView(in: host)?.documentView != nil }
+    #expect(laidOut)
     let scroll = try #require(scrollView(in: host))
     let document = try #require(scroll.documentView)
     if alreadyOpen {
+        let isTall = try await eventually { document.bounds.height > scroll.documentVisibleRect.height + 80 }
+        #expect(isTall)
         #expect(scroll.documentVisibleRect.maxY < document.bounds.maxY - 80)
         navigation.updateRowRequest = UUID()
-        try await Task.sleep(for: .milliseconds(250))
     }
-    #expect(scroll.documentVisibleRect.maxY >= document.bounds.maxY - 2)
+    let revealed = try await eventually { scroll.documentVisibleRect.maxY >= document.bounds.maxY - 2 }
+    #expect(revealed)
 }
 
 @MainActor

@@ -47,7 +47,17 @@ struct ModernToolEntry: Identifiable {
 
     func subtitle(for visibleLimits: [QuotaSnapshot], locale: Locale) -> String? {
         if case let .lastReportedClaudeUsage(report) = connection {
-            let time = report.updatedAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(locale))
+            let time: String
+            if #available(macOS 12.0, *) {
+                time = report.updatedAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(locale))
+            } else {
+                // Date.FormatStyle is macOS 12+; the app still supports macOS 11.
+                let formatter = DateFormatter()
+                formatter.locale = locale
+                formatter.dateStyle = .medium
+                formatter.timeStyle = .short
+                time = formatter.string(from: report.updatedAt)
+            }
             return AppLanguage.format("Last reported %@", locale: locale, time)
         }
         if visibleLimits.count == 1 { return visibleLimits.first?.displayName }
