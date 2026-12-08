@@ -117,12 +117,13 @@ func magnetRevealsOnlyOnTheOutermostPixelOfTheDockedEdge(scale: CGFloat) {
     // The pointer is away from the rail, so the scheduled hide fires. The
     // hide task shares the main actor with every other test, so wait for the
     // state instead of racing its timer. Other tests can hold the main actor
-    // for seconds at a time, and when it frees up this loop may wake before
-    // the hide does, so the limit is generous; the loop stops as soon as the
-    // rail hides.
-    let deadline = Date().addingTimeInterval(MagnetController.hideDelay + 30)
-    while controller.isRevealed, Date() < deadline {
+    // for tens of seconds on a busy CI runner, so count this loop's own wakes
+    // rather than wall-clock time: time spent waiting behind other tests does
+    // not use up the limit. The loop stops as soon as the rail hides.
+    var wakes = 0
+    while controller.isRevealed, wakes < 600 {
         try await Task.sleep(nanoseconds: 50_000_000)
+        wakes += 1
     }
     #expect(!controller.isRevealed)
 

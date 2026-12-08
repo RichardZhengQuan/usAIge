@@ -104,11 +104,14 @@ func menuUpdateRequestRevealsTheInlineRowInShortSettingsWindows(alreadyOpen: Boo
     }
     // SwiftUI lays out and scrolls asynchronously, and a busy test runner can take
     // well over 250 ms to do either, so wait for each state instead of a fixed time.
+    // Count this loop's own wakes, not wall-clock time, so time spent waiting
+    // behind other main-actor tests doesn't use up the limit.
     func eventually(_ condition: () -> Bool) async throws -> Bool {
-        let deadline = ContinuousClock.now + .seconds(5)
+        var wakes = 0
         while !condition() {
-            if ContinuousClock.now >= deadline { return false }
+            if wakes >= 200 { return false }
             try await Task.sleep(for: .milliseconds(50))
+            wakes += 1
         }
         return true
     }
