@@ -171,13 +171,12 @@ enum UpdateStatus: Equatable {
             AppLanguage.format("Update to %@", manifest.version)
         case .installationFailed:
             "Retry update"
-        case .checking:
-            "Checking…"
         case .downloading:
             "Downloading…"
         case .preparing:
             "Installing…"
-        default:
+        case .idle, .checking, .upToDate, .failed, .unavailableInDevelopment:
+            // The status text shows checking progress while the button keeps its size.
             "Check for Updates"
         }
     }
@@ -333,7 +332,7 @@ final class UpdateController: ObservableObject {
     }
 
     func start() {
-        guard pollingTask == nil else { return }
+        guard !AppDistribution.isAppStore, pollingTask == nil else { return }
         guard applicationURL.pathExtension == "app" else {
             status = .unavailableInDevelopment
             return
@@ -357,7 +356,7 @@ final class UpdateController: ObservableObject {
     }
 
     func checkForUpdates() async {
-        guard !isChecking else { return }
+        guard !AppDistribution.isAppStore, !isChecking else { return }
         switch status {
         case .checking, .downloading, .preparing, .unavailableInDevelopment:
             return
@@ -424,7 +423,7 @@ final class UpdateController: ObservableObject {
     }
 
     func installAvailableUpdate() async {
-        guard let manifest = availableUpdate else { return }
+        guard !AppDistribution.isAppStore, let manifest = availableUpdate else { return }
         status = .downloading(manifest)
         defer { downloadProgress = nil }
         do {

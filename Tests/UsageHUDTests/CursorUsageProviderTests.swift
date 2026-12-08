@@ -281,10 +281,14 @@ func cursorKeepsUsageWithoutGuessingPlanWhenMembershipIsUnavailable(
         statusRegistry: registry,
         now: { clock.now }
     )
+    // This test is about the membership backoff, not the wall-clock wait. On a
+    // busy CI runner the status registry's main-actor hops alone can outlast
+    // the default 15 s, so let every refresh finish.
     let provider = ThrottledUsageProvider(
         base: cursor,
         minimumInterval: 120,
         manualMinimumInterval: 20,
+        waitLimit: 600,
         now: { clock.now }
     )
 

@@ -61,6 +61,18 @@ func claudeCacheNewerResponseUpdatesHistoryPercentagesAndObservation(historyAge:
     }
 }
 
+@Test func claudeKeepsTheActualObservationWhenBothHistoryAndCacheAreOlder() throws {
+    let observed = cacheHistoryNow.addingTimeInterval(-3_600)
+    let cache = ClaudeDesktopCachedUsage(payload: historyPayload(session: 8, weekly: 27), recordedAt: observed)
+    try withCacheHistory(historyDate: observed.addingTimeInterval(-86_400), cache: cache) { source in
+        let sample = try #require(source.latestSample())
+        #expect(sample.recordedAt == observed)
+        #expect(sample.sessionPercent == 8)
+        #expect(sample.weeklyPercent == 27)
+        #expect(sample.sessionResetAt == cacheHistoryNow.addingTimeInterval(3_600))
+    }
+}
+
 @Test(arguments: [-1_801.0, 1.0])
 func claudeCacheHistoryRejectsStaleAndFutureCache(age: Double) throws {
     let cache = ClaudeDesktopCachedUsage(payload: historyPayload(), recordedAt: cacheHistoryNow.addingTimeInterval(age))

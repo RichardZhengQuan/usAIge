@@ -246,7 +246,7 @@ struct HUDSettingsView: View {
     }
 
     private var settingsPage: some View {
-        settingsForm(topPadding: 16) {
+        settingsForm(topPadding: 16, includesUpdateRow: true) {
             Section(localized("General")) {
                 Toggle(
                     localized("Open usAIge at login"),
@@ -270,8 +270,8 @@ struct HUDSettingsView: View {
                     }
                 }
 
-                Toggle(localized("Show icon in menu bar"), isOn: $settings.showsMenuBarIcon)
-                Toggle(localized("Show icon in Dock"), isOn: $settings.showsDockIcon)
+                IconVisibilityToggle(location: .menuBar, isOn: $settings.showsMenuBarIcon)
+                IconVisibilityToggle(location: .dock, isOn: $settings.showsDockIcon)
 
                 HStack(alignment: .center, spacing: 12) {
                     VStack(alignment: .leading, spacing: 8) {
@@ -356,7 +356,7 @@ struct HUDSettingsView: View {
 
             // Modern rescans from Storage, Branches and Worktrees, and adds
             // folders from Branches and Worktrees.
-            if interfaceStyle == .classic {
+            if !AppDistribution.isAppStore && interfaceStyle == .classic {
             Section(localized("Workspace")) {
                 LabeledContent(localized("Repository data")) {
                     Button(localized("Read Everything Again"), action: refreshWorkspace)
@@ -372,41 +372,17 @@ struct HUDSettingsView: View {
             Section {
                 pageLink("Send Feedback", destination: .feedback)
 
-                HStack(alignment: .center, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(localized("Software updates"))
-                        Text(AppLanguage.format("Current version %@", locale: locale, localized(updateController.currentVersionText)))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    .layoutPriority(1)
-                    Spacer(minLength: 12)
-                    VStack(alignment: .trailing, spacing: 6) {
-                        HStack(spacing: 6) {
-                            if isUpdateBusy {
-                                ProgressView()
-                                    .controlSize(.small)
-                            }
-                            Text(localized(updateController.statusText))
-                                .font(.caption)
-                                .foregroundStyle(isUpdateError ? Color.red : Color.secondary)
-                                .lineLimit(1)
-                                .truncationMode(.tail)
-                        }
-                        updateButton
-                    }
+                if AppDistribution.isAppStore {
+                    LabeledContent(localized("Software updates"), value: localized("Managed by the App Store"))
+                } else {
+                    softwareUpdateRow
                 }
 
-                HStack(spacing: 10) {
+                HStack {
                     Link(localized("About usAIge"), destination: Self.websiteURL)
-                    Button(localized("What’s New")) {
-                        NSApp.sendAction(
-                            #selector(AppDelegate.showWhatsNewWindow(_:)),
-                            to: nil,
-                            from: nil
-                        )
+                    if AppDistribution.isAppStore {
+                        Link(localized("Privacy Policy"), destination: URL(string: "https://pmrichq.com/project/usaige/#privacy")!)
                     }
-                    .buttonStyle(.link)
                     Spacer()
                     Button(localized("Quit usAIge")) {
                         NSApplication.shared.terminate(nil)
@@ -416,15 +392,17 @@ struct HUDSettingsView: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text(localized("More"))
                     Spacer()
-                    let isModern = interfaceStyle == .modern
-                    Button(localized(isModern ? "Something I like" : "Something new")) {
-                        interfaceStyle = isModern ? .classic : .modern
+                    if !AppDistribution.isAppStore {
+                        let isModern = interfaceStyle == .modern
+                        Button(localized(isModern ? "Something I like" : "Something new")) {
+                            interfaceStyle = isModern ? .classic : .modern
+                        }
+                        .buttonStyle(.link)
+                        .font(.body)
+                        .help(localized(isModern ? "Switch to Classic" : "Switch to Modern"))
+                        .accessibilityHint(localized(isModern ? "Switch to Classic" : "Switch to Modern"))
+                        .accessibilityIdentifier("settings.switchStyle")
                     }
-                    .buttonStyle(.link)
-                    .font(.body)
-                    .help(localized(isModern ? "Switch to Classic" : "Switch to Modern"))
-                    .accessibilityHint(localized(isModern ? "Switch to Classic" : "Switch to Modern"))
-                    .accessibilityIdentifier("settings.switchStyle")
                 }
                 .textCase(nil)
             }
@@ -432,6 +410,7 @@ struct HUDSettingsView: View {
         .task {
             await updateController.checkForUpdates()
         }
+        .modifier(SettingsUpdateRowReader(navigation: navigation))
     }
 
     static func opacityText(_ opacity: Double) -> String {
@@ -440,6 +419,53 @@ struct HUDSettingsView: View {
 
     static func scaleText(_ scale: Double) -> String {
         String(format: "%.1f\u{00D7}", scale)
+    }
+
+    private var softwareUpdateRow: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(localized("Software updates"))
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        currentVersionLabel
+                        updateStatusLabel
+                    }
+                    VStack(alignment: .leading, spacing: 3) {
+                        currentVersionLabel
+                        updateStatusLabel
+                    }
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .accessibilityElement(children: .combine)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Button(localized("What’s New")) {
+                    NSApp.sendAction(#selector(AppDelegate.showWhatsNewWindow(_:)), to: nil, from: nil)
+                }
+                updateButton
+            }
+            .fixedSize()
+        }
+    }
+
+    private var currentVersionLabel: some View {
+        Text(AppLanguage.format("Current version %@", locale: locale, localized(updateController.currentVersionText)))
+    }
+
+    private var updateStatusLabel: some View {
+        HStack(spacing: 6) {
+            if isUpdateBusy {
+                ProgressView()
+                    .controlSize(.mini)
+                    .accessibilityHidden(true)
+            }
+            Text(localized(updateController.statusText))
+                .foregroundStyle(isUpdateError ? Color.red : Color.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     private var updateButton: some View {
@@ -878,20 +904,31 @@ struct HUDSettingsView: View {
 
     private func settingsForm<Content: View>(
         topPadding: CGFloat = 0,
+        includesUpdateRow: Bool = false,
         @ViewBuilder content: () -> Content
     ) -> some View {
         // The window sizes itself to this content; the scroll view only
         // matters when the display is too short for the whole page.
         ScrollView {
-            Form {
-                content()
+            VStack(spacing: 0) {
+                Form {
+                    content()
+                }
+                .formStyle(.grouped)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal)
+                .padding(.top, topPadding)
+                .padding(.bottom, 28)
+                .background(measuredHeight)
+
+                // The grouped form owns its rows. Give its enclosing scroll
+                // view a target alongside the final section that contains updates.
+                if includesUpdateRow {
+                    Color.clear.frame(height: 1)
+                        .id(SettingsUpdateRowReader.rowID)
+                        .accessibilityHidden(true)
+                }
             }
-            .formStyle(.grouped)
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal)
-            .padding(.top, topPadding)
-            .padding(.bottom, 28)
-            .background(measuredHeight)
         }
     }
 
@@ -1241,10 +1278,37 @@ struct HUDSettingsView: View {
 
 @MainActor
 final class SettingsNavigation: ObservableObject {
-    @Published var route: [SettingsDestination] = []
+    @Published var route: [SettingsDestination] = [] {
+        didSet { if !route.isEmpty { updateRowRequest = nil } }
+    }
+    @Published var updateRowRequest: UUID?
 
     func showMainPage() {
         route.removeAll()
+        updateRowRequest = nil
+    }
+}
+
+/// Deliver the menu request after the root form has laid out, including when
+/// the click just opened the window.
+struct SettingsUpdateRowReader: ViewModifier {
+    static let rowID = "settings.softwareUpdates"
+    @ObservedObject var navigation: SettingsNavigation
+
+    func body(content: Content) -> some View {
+        ScrollViewReader { scroll in
+            content
+                .onAppear { revealUpdates(using: scroll) }
+                .onChange(of: navigation.updateRowRequest) { _ in revealUpdates(using: scroll) }
+        }
+    }
+
+    private func revealUpdates(using scroll: ScrollViewProxy) {
+        guard let request = navigation.updateRowRequest else { return }
+        DispatchQueue.main.async {
+            guard navigation.updateRowRequest == request else { return }
+            scroll.scrollTo(Self.rowID, anchor: .bottom)
+        }
     }
 }
 

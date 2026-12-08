@@ -1,7 +1,6 @@
 import AppKit
 
-/// AppKit presents the status item's menu. Tracking the button separately
-/// reveals the rail on hover without taking focus from another app.
+/// AppKit presents the status item's menu on click.
 @MainActor
 final class MenuBarIconController: NSResponder, NSMenuDelegate {
     struct Item {
@@ -10,21 +9,26 @@ final class MenuBarIconController: NSResponder, NSMenuDelegate {
         let remove: @MainActor () -> Void
     }
     private var item: Item?
-    private var trackingArea: NSTrackingArea?
-    private(set) var containsPointer = false
-    private let hoverChanged: (Bool) -> Void
     private let openWindow: () -> Void
     private let showPanel: () -> Void
+    private let refresh: () -> Void
     private let openSettings: () -> Void
+    private let checkForUpdates: () -> Void
     private let makeItem: @MainActor () -> Item?
 
-    init(hoverChanged: @escaping (Bool) -> Void, openWindow: @escaping () -> Void,
-         showPanel: @escaping () -> Void, openSettings: @escaping () -> Void,
-         makeItem: @escaping @MainActor () -> Item? = MenuBarIconController.systemItem) {
-        self.hoverChanged = hoverChanged
+    init(
+        openWindow: @escaping () -> Void,
+        showPanel: @escaping () -> Void,
+        refresh: @escaping () -> Void,
+        openSettings: @escaping () -> Void,
+        checkForUpdates: @escaping () -> Void,
+        makeItem: @escaping @MainActor () -> Item? = MenuBarIconController.systemItem
+    ) {
         self.openWindow = openWindow
         self.showPanel = showPanel
+        self.refresh = refresh
         self.openSettings = openSettings
+        self.checkForUpdates = checkForUpdates
         self.makeItem = makeItem
         super.init()
     }
@@ -46,12 +50,9 @@ final class MenuBarIconController: NSResponder, NSMenuDelegate {
     func setVisible(_ visible: Bool) {
         guard visible != (item != nil) else { return }
         if !visible {
-            if let trackingArea { item?.button.removeTrackingArea(trackingArea) }
-            trackingArea = nil
             item?.setMenu(nil)
             item?.remove()
             item = nil
-            setHover(false)
             return
         }
 
@@ -60,16 +61,8 @@ final class MenuBarIconController: NSResponder, NSMenuDelegate {
         let button = item.button
         button.image = Self.gaugeImage
         button.imagePosition = .imageOnly
-        button.toolTip = AppLanguage.text("Hover to show usage. Click for the usAIge menu.")
         button.setAccessibilityLabel("usAIge")
-        button.setAccessibilityHelp(button.toolTip)
         item.setMenu(makeMenu())
-        let area = NSTrackingArea(
-            rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
-            owner: self, userInfo: nil
-        )
-        trackingArea = area
-        button.addTrackingArea(area)
     }
 
     private func makeMenu() -> NSMenu {
@@ -78,8 +71,12 @@ final class MenuBarIconController: NSResponder, NSMenuDelegate {
                      keyEquivalent: "0").target = self
         menu.addItem(withTitle: "Show Floating Panel", action: #selector(showFloatingPanel),
                      keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Refresh", action: #selector(refreshReadings),
+                     keyEquivalent: "r").target = self
         menu.addItem(withTitle: "Settings…", action: #selector(openSettingsWindow),
                      keyEquivalent: ",").target = self
+        menu.addItem(withTitle: "Check for Updates", action: #selector(checkForSoftwareUpdates),
+                     keyEquivalent: "").target = self
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit usAIge", action: #selector(NSApplication.terminate(_:)),
                      keyEquivalent: "q").target = NSApplication.shared
@@ -94,28 +91,22 @@ final class MenuBarIconController: NSResponder, NSMenuDelegate {
             if let key = item.representedObject as? String { item.title = AppLanguage.text(key) }
         }
         if let button = item?.button {
-            button.toolTip = AppLanguage.text("Hover to show usage. Click for the usAIge menu.")
+            button.toolTip = AppLanguage.text("Click for the usAIge menu.")
             button.setAccessibilityHelp(button.toolTip)
         }
     }
 
     @objc private func openMainWindow() { openWindow() }
     @objc private func showFloatingPanel() { showPanel() }
+    @objc private func refreshReadings() { refresh() }
     @objc private func openSettingsWindow() { openSettings() }
-
-    override func mouseEntered(with event: NSEvent) {
-        if item != nil { setHover(true) }
-    }
-    override func mouseExited(with event: NSEvent) { setHover(false) }
-
-    private func setHover(_ inside: Bool) {
-        guard inside != containsPointer else { return }
-        containsPointer = inside
-        hoverChanged(inside)
+    @objc private func checkForSoftwareUpdates() {
+        openSettings()
+        checkForUpdates()
     }
 
     /// A monochrome rendering of the app icon's usage arc, needle and limit.
-    private static let gaugeImage: NSImage = {
+    static let gaugeImage: NSImage = {
         let image = NSImage(size: NSSize(width: 20, height: 18), flipped: true) { _ in
             NSColor.black.setStroke()
             let arc = NSBezierPath()

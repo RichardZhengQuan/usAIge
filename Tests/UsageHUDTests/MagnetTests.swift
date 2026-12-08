@@ -48,15 +48,26 @@ private let size = CGSize(width: 260, height: 220)
     #expect(hiddenRight.minX == screen.maxX - MagnetGeometry.hiddenPeek)
 }
 
-@Test func magnetRevealsOnlyWhenThePointerPushesTheDockedEdge() {
-    #expect(MagnetGeometry.pointerReveals(pointer: CGPoint(x: 0, y: 450), edge: .left, screenFrame: screen))
-    #expect(MagnetGeometry.pointerReveals(pointer: CGPoint(x: 1_439, y: 450), edge: .right, screenFrame: screen))
-    #expect(!MagnetGeometry.pointerReveals(pointer: CGPoint(x: 0, y: 450), edge: .right, screenFrame: screen))
-    #expect(!MagnetGeometry.pointerReveals(pointer: CGPoint(x: 20, y: 450), edge: .left, screenFrame: screen))
-    // A pointer on another display beside this edge is not on this edge.
-    #expect(!MagnetGeometry.pointerReveals(pointer: CGPoint(x: 0, y: 1_200), edge: .left, screenFrame: screen))
-    #expect(!MagnetGeometry.pointerReveals(pointer: CGPoint(x: -20, y: 450), edge: .left, screenFrame: screen))
-    #expect(!MagnetGeometry.pointerReveals(pointer: CGPoint(x: 1_460, y: 450), edge: .right, screenFrame: screen))
+@Test(arguments: [CGFloat(1), CGFloat(2)])
+func magnetRevealsOnlyOnTheOutermostPixelOfTheDockedEdge(scale: CGFloat) {
+    let display = screen.offsetBy(dx: -1_440, dy: 30)
+    let pixel = 1 / scale
+    func reveals(_ edge: MagnetEdge, at x: CGFloat, y: CGFloat = 450) -> Bool {
+        MagnetGeometry.pointerReveals(
+            pointer: CGPoint(x: x, y: y), edge: edge, screenFrame: display, backingScaleFactor: scale
+        )
+    }
+
+    #expect(reveals(.left, at: display.minX))
+    #expect(reveals(.right, at: display.maxX - pixel))
+    #expect(!reveals(.right, at: display.minX))
+    #expect(!reveals(.left, at: display.minX + pixel))
+    #expect(!reveals(.right, at: display.maxX - 1.5 * pixel))
+    #expect(!reveals(.left, at: display.minX - pixel))
+    #expect(!reveals(.right, at: display.maxX))
+    #expect(!reveals(.left, at: display.minX, y: display.minY))
+    #expect(reveals(.left, at: display.minX, y: display.maxY))
+    #expect(!reveals(.left, at: display.minX, y: display.maxY + 1))
 }
 
 @Test func magnetHidesOnlyOnceThePointerIsClearOfTheRail() {
@@ -97,6 +108,7 @@ private let size = CGSize(width: 260, height: 220)
     controller.onDockingChanged = { edge, frame, _ in recorded.append((edge, frame)) }
 
     controller.dock(to: .right, y: 300, on: mainScreen, animated: false)
+    let dockedFrame = panel.frame
     #expect(controller.isDocked)
     #expect(controller.isRevealed)
     #expect(panel.frame.maxX == mainScreen.visibleFrame.maxX)
@@ -105,19 +117,37 @@ private let size = CGSize(width: 260, height: 220)
     // The pointer is away from the rail, so the scheduled hide fires. The
     // hide task shares the main actor with every other test, so wait for the
     // state instead of racing its timer. Other tests can hold the main actor
-    // for seconds at a time, and when it frees up this loop may wake before
-    // the hide does, so the limit is generous; the loop stops as soon as the
-    // rail hides.
-    let deadline = Date().addingTimeInterval(MagnetController.hideDelay + 30)
-    while controller.isRevealed, Date() < deadline {
+    // for tens of seconds on a busy CI runner, so count this loop's own wakes
+    // rather than wall-clock time: time spent waiting behind other tests does
+    // not use up the limit. The loop stops as soon as the rail hides.
+    var wakes = 0
+    while controller.isRevealed, wakes < 600 {
         try await Task.sleep(nanoseconds: 50_000_000)
+        wakes += 1
     }
     #expect(!controller.isRevealed)
 
     // Pushing the pointer against the docked edge brings it back.
-    pointer.location = CGPoint(x: mainScreen.frame.maxX, y: mainScreen.frame.midY)
-    controller.handlePointer(at: pointer.location)
+    let dockedEdge = CGPoint(x: mainScreen.frame.maxX.nextDown, y: mainScreen.frame.midY)
+    pointer.location = dockedEdge
+    controller.handlePointer(at: dockedEdge)
     #expect(controller.isRevealed)
+    #expect(!panel.ignoresMouseEvents)
+
+    // Once the hide starts, returning over its old footprint can't reopen it.
+    pointer.location = CGPoint(x: -10_000, y: -10_000)
+    controller.hide()
+    #expect(!controller.isRevealed)
+    #expect(panel.ignoresMouseEvents)
+    pointer.location = CGPoint(x: dockedFrame.midX, y: dockedFrame.midY)
+    controller.handlePointer(at: pointer.location)
+    #expect(!controller.isRevealed)
+    #expect(panel.ignoresMouseEvents)
+
+    pointer.location = dockedEdge
+    controller.handlePointer(at: dockedEdge)
+    #expect(controller.isRevealed)
+    #expect(!panel.ignoresMouseEvents)
 
     // Crossing back during the short exit grace keeps the rail in place.
     #expect(MagnetController.hideDelay <= 0.15)
@@ -152,7 +182,7 @@ private let size = CGSize(width: 260, height: 220)
     controller.hide()
     #expect(!controller.isRevealed)
     #expect(controller.dockedScreen == mainScreen)
-    controller.handlePointer(at: CGPoint(x: mainScreen.frame.maxX, y: mainScreen.frame.midY))
+    controller.handlePointer(at: CGPoint(x: mainScreen.frame.maxX.nextDown, y: mainScreen.frame.midY))
     #expect(controller.isRevealed)
     controller.undock()
     #expect(controller.dockedScreen == (panel.screen ?? NSScreen.main))

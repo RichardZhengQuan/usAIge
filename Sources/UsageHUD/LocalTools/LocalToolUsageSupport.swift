@@ -45,6 +45,8 @@ enum LocalToolStatus: Equatable, Sendable {
     /// validated local usage response cache; no sign-in is read.
     case connectedThroughClaudeAppCache
     case connectedThroughClaudeBridge
+    /// Only the local Usage card displays this timestamped observation.
+    case lastReportedClaudeUsage(QuotaSnapshot)
     case waitingForClaudeUsage
     case notInstalled
     case signedOut

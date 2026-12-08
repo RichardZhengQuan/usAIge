@@ -51,6 +51,13 @@ struct QuotaTimelineProvider: AppIntentTimelineProvider {
         for configuration: UsageWidgetConfigurationIntentV2,
         in context: Context
     ) async -> Timeline<QuotaTimelineEntry> {
+        if #available(iOS 26, *) {
+            async let registration: Void = WidgetPushRegistration.registerAll()
+            await WidgetRelayRefresh().refreshIfNeeded()
+            await registration
+        } else {
+            await WidgetRelayRefresh().refreshIfNeeded()
+        }
         let now = Date()
         // One cache read feeds both entries so they cannot describe two
         // different generations of the cache.

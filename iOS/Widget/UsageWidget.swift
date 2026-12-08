@@ -94,6 +94,32 @@ struct UsageWidgetConfigurationIntentV2: WidgetConfigurationIntent {
 }
 
 @main
+struct UsageWidgetBundle: WidgetBundle {
+    var body: some Widget {
+        // Explicit returns allow different opaque widget types across OS availability.
+        if #available(iOS 26, *) {
+            return WidgetBundleBuilder.buildBlock(PushUsageWidget())
+        } else {
+            return WidgetBundleBuilder.buildBlock(UsageWidget())
+        }
+    }
+}
+
+@available(iOS 26, *)
+private struct PushUsageWidget: Widget {
+    var body: some WidgetConfiguration {
+        UsageWidget().body.pushHandler(UsageWidgetPushHandler.self)
+    }
+}
+
+@available(iOS 26, *)
+struct UsageWidgetPushHandler: WidgetPushHandler {
+    func pushTokenDidChange(_ pushInfo: WidgetPushInfo, widgets: [WidgetInfo]) {
+        WidgetPushRegistration.save(pushInfo.token)
+        Task { await WidgetPushRegistration.registerAll() }
+    }
+}
+
 struct UsageWidget: Widget {
     static let kind = "com.richardq.usaige.limits"
 

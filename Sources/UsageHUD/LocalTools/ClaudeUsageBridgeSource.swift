@@ -4,7 +4,6 @@ import Foundation
 /// Receives quota metadata produced inside Claude's own session. Claude owns
 /// the authenticated request; usAIge reads only this small local report.
 struct ClaudeUsageBridgeSource: ClaudeAppUsageSource {
-    static let maximumAge: TimeInterval = 30 * 60
     static let maximumBytes = 256 * 1_024
     private let directory: URL
     private let historyURL: URL
@@ -44,19 +43,12 @@ struct ClaudeUsageBridgeSource: ClaudeAppUsageSource {
         guard data.count <= maximumBytes, let root = JSONValue.parse(data),
               root["schemaVersion"]?.lenientNumber == 1,
               let recorded = LocalToolDates.parse(root["observedAt"]?.stringValue),
-              (0...maximumAge).contains(now.timeIntervalSince(recorded)),
+              (0...ClaudeDesktopUsageCache.windowLookback).contains(now.timeIntervalSince(recorded)),
               let organization = root["organizationID"]?.stringValue.flatMap(UUID.init(uuidString:)),
               let usage = root["usage"],
               let payload = ClaudeDesktopUsageCache.validatedPayload(usage, now: now) else { return nil }
-        let limits = payload["limits"]?.arrayValue ?? []
-        let session = limits.isEmpty ? payload["five_hour"]?["utilization"]?.lenientNumber
-            : limits.first(where: { $0["kind"]?.stringValue == "session" })?["percent"]?.lenientNumber
-        let weekly = limits.isEmpty ? payload["seven_day"]?["utilization"]?.lenientNumber
-            : limits.first(where: { $0["kind"]?.stringValue == "weekly_all" })?["percent"]?.lenientNumber
-        return ClaudeAppUsageSample(recordedAt: recorded, sessionPercent: session, weeklyPercent: weekly,
-                                    organizationID: organization.uuidString.lowercased(),
-                                    cachedUsage: ClaudeDesktopCachedUsage(payload: payload, recordedAt: recorded),
-                                    origin: .bridge)
+        return ClaudeAppUsageSample(response: ClaudeDesktopCachedUsage(payload: payload, recordedAt: recorded),
+                                    organizationID: organization.uuidString.lowercased(), origin: .bridge)
     }
 
     private static func read(_ url: URL, limit: Int) -> Data? {

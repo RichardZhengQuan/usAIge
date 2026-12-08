@@ -855,7 +855,9 @@ final class RelayAppModel {
     private(set) var sessionEventErrorMessage: String?
     private(set) var sessionNotificationNavigationRequest: SessionNotificationNavigationRequest?
 
-    private let connectionStore: RelayConnectionStore
+    private let sharedState: RelaySharedState
+    private let widgetVault = KeychainTokenVault.widget
+    private var provisioningWidgets: Set<UUID> = []
     private let quotaCache: SharedQuotaCache
     private let tokenVault: KeychainTokenVault
     private let client: RelayClient
@@ -872,7 +874,7 @@ final class RelayAppModel {
         watchCoordinator: WatchSyncCoordinator? = nil,
         sessionEventStore: SessionEventStore = SessionEventStore()
     ) {
-        self.connectionStore = connectionStore
+        self.sharedState = RelaySharedState(connectionStore: connectionStore, quotaURL: quotaCache.storageURL)
         self.quotaCache = quotaCache
         self.tokenVault = tokenVault
         self.client = client
@@ -896,10 +898,7 @@ final class RelayAppModel {
     var isCacheStale: Bool {
         let populatedStates = connectionStates.filter { !$0.snapshots.isEmpty }
         guard !populatedStates.isEmpty else { return false }
-        return populatedStates.contains { state in
-            guard let savedAt = state.cacheSavedAt else { return true }
-            return Date().timeIntervalSince(savedAt) > 15 * 60
-        }
+        return populatedStates.contains { $0.needsWidgetRefresh(at: Date()) }
     }
     var errorMessage: String? {
         systemErrorMessage ?? errorsByConnectionID.values.sorted().first
@@ -935,19 +934,16 @@ final class RelayAppModel {
         let task = Task { @MainActor [weak self] in
             guard let self else { return }
             do {
-                var storedStates = try await connectionStore.load()
+                var storedStates = try sharedState.connectionStore.load()
                 let cache = try await quotaCache.load()
-                if storedStates.count == 1, storedStates[0].snapshots.isEmpty, !cache.snapshots.isEmpty {
+                if storedStates.count == 1, storedStates[0].cacheSavedAt == nil, storedStates[0].snapshots.isEmpty, !cache.snapshots.isEmpty {
                     let legacyDate = UserDefaults.standard.object(
                         forKey: "usAIge.relay.serverReceivedAt"
                     ) as? Date
-                    storedStates[0] = RelayConnectionState(
-                        connection: storedStates[0].connection,
-                        snapshots: cache.snapshots,
-                        serverReceivedAt: legacyDate,
-                        cacheSavedAt: cache.savedAt
-                    )
-                    try await connectionStore.save(storedStates)
+                    storedStates[0].snapshots = cache.snapshots
+                    storedStates[0].serverReceivedAt = legacyDate
+                    storedStates[0].cacheSavedAt = cache.savedAt
+                    storedStates = try sharedState.write(storedStates, membership: .authoritative)
                     UserDefaults.standard.removeObject(forKey: "usAIge.relay.serverReceivedAt")
                 }
                 connectionStates = storedStates
@@ -957,6 +953,9 @@ final class RelayAppModel {
                     .sorted { $0.occurredAt > $1.occurredAt }
                 rebuildAggregates()
                 watchCoordinator.publish(watchEnvelope(generatedAt: cache.savedAt))
+                for connection in connections {
+                    await provisionWidgetIfNeeded(for: connection)
+                }
                 if let apnsToken {
                     for connection in connections {
                         try? await registerAPNs(apnsToken, for: connection)
@@ -983,9 +982,7 @@ final class RelayAppModel {
                 let updatedStates = connectionStates.filter {
                     $0.connection.channelID != result.connection.channelID
                 } + [RelayConnectionState(connection: result.connection)]
-                try await connectionStore.save(updatedStates)
-                connectionStates = updatedStates
-                rebuildAggregates()
+                try saveConnections(updatedStates)
             } catch {
                 try? await client.disconnect(
                     connection: result.connection,
@@ -994,12 +991,15 @@ final class RelayAppModel {
                 try? tokenVault.deleteToken(for: result.connection.deviceID)
                 throw error
             }
-            if let replaced = replacedState?.connection {
+            if let replacedState {
+                await revokeWidget(for: replacedState)
+                let replaced = replacedState.connection
                 if let oldToken = try? tokenVault.token(for: replaced.deviceID) {
                     try? await client.disconnect(connection: replaced, token: oldToken)
                 }
                 try? tokenVault.deleteToken(for: replaced.deviceID)
             }
+            await provisionWidgetIfNeeded(for: result.connection)
             pairingCode = ""
             if let apnsToken {
                 try? await registerAPNs(apnsToken, for: result.connection)
@@ -1153,7 +1153,7 @@ final class RelayAppModel {
         if let token = try? tokenVault.token(for: connection.deviceID) {
             try? await client.disconnect(connection: connection, token: token)
         }
-        await removeLocalConnection(connectionID: connectionID)
+        await removeLocalConnection(connection)
     }
 
     private func registerAPNs(
@@ -1184,10 +1184,10 @@ final class RelayAppModel {
                 guard let phoneToken = try tokenVault.token(for: connection.deviceID) else {
                     continue
                 }
-                let credential = try await client.provisionWatch(
+                let credential = try await client.provisionReader(
                     connection: connection,
                     phoneToken: phoneToken,
-                    watchInstallationID: installationID
+                    installationID: installationID
                 )
                 credentials.append(credential)
             } catch {
@@ -1198,126 +1198,109 @@ final class RelayAppModel {
         return credentials
     }
 
+    private func provisionWidgetIfNeeded(for connection: RelayConnection) async {
+        guard let state = state(for: connection.channelID), state.connection == connection,
+              provisioningWidgets.insert(connection.deviceID).inserted else { return }
+        defer { provisioningWidgets.remove(connection.deviceID) }
+        do {
+            if state.widgetDeviceID != nil, try widgetVault.token(for: connection.channelID) != nil { return }
+            guard let phoneToken = try tokenVault.token(for: connection.deviceID) else { return }
+            let defaults = UserDefaults.standard
+            let key = "usAIge.widget.installationID"
+            let installationID = defaults.string(forKey: key).flatMap(UUID.init(uuidString:)) ?? UUID()
+            defaults.set(installationID.uuidString, forKey: key)
+            let reader = try await client.provisionReader(
+                connection: connection, phoneToken: phoneToken, installationID: installationID,
+                deviceName: "\(UIDevice.current.name) widget"
+            )
+            let widget = RelayConnection(channelID: reader.channelID, deviceID: reader.deviceID, macName: reader.macName)
+            do {
+                guard let index = connectionStates.firstIndex(where: { $0.connection == connection }) else {
+                    try? await client.disconnect(connection: widget, token: reader.readToken)
+                    return
+                }
+                try CoordinatedFile.write(at: sharedState.connectionStore.storageURL) { _ in
+                    try widgetVault.save(reader.readToken, for: connection.channelID)
+                }
+                var updated = connectionStates
+                updated[index].widgetDeviceID = reader.deviceID
+                try saveConnections(updated)
+                if #available(iOS 26, *) {
+                    await WidgetPushRegistration.register(for: widget, client: client)
+                }
+            } catch {
+                try? await client.disconnect(connection: widget, token: reader.readToken)
+                try? sharedState.discardWidgetToken(reader.readToken, for: connection.channelID, vault: widgetVault)
+                throw error
+            }
+        } catch {
+            systemErrorMessage = "Widget sync could not be enabled: \(error.localizedDescription)"
+        }
+    }
+
+    private func revokeWidget(for state: RelayConnectionState) async {
+        guard let widget = state.widgetConnection,
+              let token = try? widgetVault.token(for: widget.channelID) else { return }
+        try? await client.disconnect(connection: widget, token: token)
+        try? sharedState.discardWidgetToken(token, for: widget.channelID, vault: widgetVault)
+    }
+
     private func fetch(_ connection: RelayConnection) async {
+        guard let previous = state(for: connection.channelID), previous.connection == connection else { return }
         do {
             guard let token = try tokenVault.token(for: connection.deviceID) else {
                 throw RelayClientError.unauthorized
             }
-            let currentETag = state(for: connection.channelID)?.etag
-            guard let result = try await client.fetch(
-                connection: connection,
-                token: token,
-                etag: currentETag
-            ) else {
-                if let index = connectionStates.firstIndex(where: {
-                    $0.connection.channelID == connection.channelID
-                }) {
-                    let current = connectionStates[index]
-                    connectionStates[index] = RelayConnectionState(
-                        connection: current.connection,
-                        snapshots: current.snapshots,
-                        serverReceivedAt: current.serverReceivedAt,
-                        cacheSavedAt: Date(),
-                        etag: current.etag
-                    )
-                    rebuildAggregates()
-                }
-                errorsByConnectionID[connection.channelID] = nil
-                return
-            }
-            guard let index = connectionStates.firstIndex(where: {
-                $0.connection.channelID == connection.channelID
-            }) else { return }
-            connectionStates[index] = RelayConnectionState(
-                connection: connection,
-                snapshots: result.snapshots,
-                serverReceivedAt: result.serverReceivedAt,
-                cacheSavedAt: Date(),
-                etag: result.etag
-            )
+            let result = try await client.fetch(connection: connection, token: token, etag: previous.etag)
+            guard let index = connectionStates.firstIndex(where: { $0.connection == connection }) else { return }
+            // A 304 confirms the version sent with this request.
+            let update = previous.recording(result, at: Date())
+            connectionStates[index] = RelaySharedState.merge(
+                onDisk: [connectionStates[index]], incoming: [update], membership: .existingOnly
+            )[0]
             errorsByConnectionID[connection.channelID] = nil
             rebuildAggregates()
         } catch {
+            guard let index = connectionStates.firstIndex(where: { $0.connection == connection }) else { return }
             errorsByConnectionID[connection.channelID] = error.localizedDescription
-            if let relayError = error as? RelayClientError,
-               case .unauthorized = relayError {
-                await removeLocalConnection(connectionID: connection.channelID)
+            connectionStates[index].lastFailedAt = Date()
+            if case RelayClientError.unauthorized = error {
+                await removeLocalConnection(connection)
             }
         }
     }
 
-    private func removeLocalConnection(connectionID: UUID) async {
-        guard let removed = state(for: connectionID)?.connection else { return }
-        try? tokenVault.deleteToken(for: removed.deviceID)
-        connectionStates.removeAll { $0.connection.channelID == connectionID }
-        sessionEvents.removeAll { $0.channelID == connectionID }
-        try? await sessionEventStore.save(sessionEvents)
-        errorsByConnectionID[connectionID] = nil
+    private func removeLocalConnection(_ connection: RelayConnection) async {
+        guard let removed = state(for: connection.channelID), removed.connection == connection else { return }
+        try? tokenVault.deleteToken(for: connection.deviceID)
+        connectionStates.removeAll { $0.connection == connection }
+        sessionEvents.removeAll { $0.channelID == connection.channelID }
+        errorsByConnectionID[connection.channelID] = nil
         rebuildAggregates()
         await persistCurrentState()
+        await revokeWidget(for: removed)
+        try? await sessionEventStore.save(sessionEvents)
     }
 
     private func persistCurrentState() async {
         do {
-            try await connectionStore.save(connectionStates)
-            try await saveAggregateCache()
+            try saveConnections(connectionStates)
             systemErrorMessage = nil
         } catch {
             systemErrorMessage = "Connections could not be saved: \(error.localizedDescription)"
         }
     }
 
+    private func saveConnections(_ states: [RelayConnectionState]) throws {
+        connectionStates = try sharedState.write(states, membership: .authoritative)
+        rebuildAggregates()
+        WidgetCenter.shared.reloadTimelines(ofKind: "com.richardq.usaige.limits")
+        watchCoordinator.publish(watchEnvelope())
+    }
+
     private func rebuildAggregates() {
         snapshots = connectionStates.flatMap(\.snapshots)
         cacheSavedAt = connectionStates.compactMap(\.cacheSavedAt).min()
-    }
-
-    private func saveAggregateCache() async throws {
-        let now = Date()
-        let cachedSnapshots = widgetSnapshots()
-        let metadata = connectionStates.flatMap { state in
-            Set(state.snapshots.map(\.toolID)).map { toolID in
-                let successfulAt = state.cacheSavedAt
-                    ?? state.snapshots.map(\.updatedAt).min()
-                    ?? now
-                let success = RefreshScheduleMetadata(toolID: toolID)
-                    .recordingSuccess(
-                        at: successfulAt,
-                        refreshIntervalMinutes: minimumRefreshIntervalMinutes
-                    )
-                guard errorsByConnectionID[state.connection.channelID] != nil else {
-                    return success
-                }
-                return success.recordingFailure(at: now, retryDelay: 5 * 60)
-            }
-        }
-        try await quotaCache.save(QuotaCacheState(snapshots: cachedSnapshots, refreshMetadata: metadata, savedAt: now))
-        WidgetCenter.shared.reloadTimelines(ofKind: "com.richardq.usaige.limits")
-        watchCoordinator.publish(watchEnvelope(generatedAt: now))
-    }
-
-    private func widgetSnapshots() -> [QuotaSnapshot] {
-        guard connectionStates.count > 1 else { return snapshots }
-        return connectionStates.flatMap { state in
-            state.snapshots.map { snapshot in
-                QuotaSnapshot(
-                    id: snapshot.id,
-                    limitID: snapshot.limitID,
-                    toolID: snapshot.toolID,
-                    toolName: "\(state.connection.macName) · \(snapshot.toolName)",
-                    displayName: snapshot.displayName,
-                    remainingPercent: snapshot.remainingPercent,
-                    resetAt: snapshot.resetAt,
-                    updatedAt: snapshot.updatedAt,
-                    planType: snapshot.planType,
-                    windowDurationMinutes: snapshot.windowDurationMinutes,
-                    availableResetCount: snapshot.availableResetCount,
-                    resetCreditExpiresAt: snapshot.resetCreditExpiresAt,
-                    secondaryWindow: snapshot.secondaryWindow,
-                    sessionStatus: snapshot.sessionStatus
-                )
-            }
-        }
     }
 
     private func watchEnvelope(generatedAt: Date = Date()) -> WatchUsageSnapshotEnvelope {

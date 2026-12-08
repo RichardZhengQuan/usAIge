@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 @main
@@ -29,6 +30,7 @@ struct UsAIgeApp: App {
                         relaySync: appDelegate.relaySync,
                         liveWork: appDelegate.liveWork
                     )
+                    .modifier(SettingsUpdateRowReader(navigation: appDelegate.settingsNavigation))
                     .frame(width: 520, height: 580)
                 }
             }
@@ -36,6 +38,12 @@ struct UsAIgeApp: App {
         }
         .commands {
             settingsCommands
+            // Some SwiftPM builds omit these default menu groups. Use the
+            // native AppKit actions in the app's own command groups.
+            CommandGroup(replacing: .appTermination) {
+                Button(AppLanguage.text("Quit usAIge", locale: language.locale)) { NSApp.terminate(nil) }
+                    .keyboardShortcut("q", modifiers: .command)
+            }
             // A menu item added through AppKit at launch doesn't survive
             // SwiftUI rebuilding the menu bar, so this one is declared here.
             CommandGroup(after: .appInfo) {
@@ -46,20 +54,29 @@ struct UsAIgeApp: App {
                 Button(AppLanguage.text("Open usAIge", locale: language.locale)) { appDelegate.showMainWindow() }
                     .keyboardShortcut("n", modifiers: .command)
             }
+            CommandGroup(replacing: .saveItem) {
+                Button(AppLanguage.text("Close", locale: language.locale)) {
+                    NSApp.sendAction(#selector(NSWindow.performClose(_:)), to: nil, from: nil)
+                }
+                .keyboardShortcut("w", modifiers: .command)
+            }
             CommandGroup(after: .toolbar) {
                 Button(AppLanguage.text("Refresh", locale: language.locale)) { appDelegate.refresh() }
                     .keyboardShortcut("r", modifiers: .command)
-                Divider()
-                Button(AppLanguage.text("Branches and Worktrees…", locale: language.locale)) { appDelegate.showBranches() }
-                    .keyboardShortcut("1", modifiers: .command)
-                    .disabled(!AppDelegate.branchesAreAvailable)
-                Button(AppLanguage.text("Memory…", locale: language.locale)) { appDelegate.showBranches(front: .memory) }
-                    .keyboardShortcut("2", modifiers: .command)
-                    .disabled(!AppDelegate.branchesAreAvailable)
-                Button(AppLanguage.text("Storage…", locale: language.locale)) { appDelegate.showBranches(front: .storage) }
-                    .keyboardShortcut("3", modifiers: .command)
-                    .disabled(!AppDelegate.branchesAreAvailable)
+                if #available(macOS 14.0, *) {
+                    Divider()
+                    pageCommands
+                }
             }
+        }
+    }
+
+    @available(macOS 14.0, *)
+    private var pageCommands: some View {
+        let pages = MainRootView.modernGroups.flatMap(\.pages)
+        return ForEach(Array(pages.prefix(9).enumerated()), id: \.element) { index, page in
+            Button(AppLanguage.text(page.title, locale: language.locale)) { appDelegate.showPage(page) }
+                .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: .command)
         }
     }
 

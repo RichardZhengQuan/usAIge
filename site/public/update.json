@@ -1,29 +1,19 @@
 {
-  "build" : 53,
-  "downloadURL" : "https://pmrichq.com/project/usaige/usAIge-0.2.31-alpha.dmg",
+  "build" : 64,
+  "downloadURL" : "https://pmrichq.com/project/usaige/usAIge-0.2.39-alpha.dmg",
   "minimumSystemVersion" : "11.0",
   "releaseNotes" : {
-    "headline" : "A new Modern look",
+    "headline" : "A narrower floating panel",
     "highlights" : [
       {
-        "detail" : "One ring per AI tool, always on glass at the side of your display. Point at a ring to see every limit, free reset and what the tool is working on.",
+        "detail" : "The panel uses smaller side margins and expands to fit longer quota labels.",
         "systemImage" : "sidebar.right",
-        "title" : "Full-height rail"
-      },
-      {
-        "detail" : "Overview, Usage, Memory, Storage, Branches, Worktrees, and iPhone & Apple Watch each have their own page. Usage shows when each limit resets.",
-        "systemImage" : "square.grid.2x2",
-        "title" : "A page for each part"
-      },
-      {
-        "detail" : "See the free resets ChatGPT and Claude offer, what each refills, and when it expires.",
-        "systemImage" : "arrow.counterclockwise.circle",
-        "title" : "Free resets"
+        "title" : "More room beside your work"
       }
     ],
-    "summary" : "usAIge now looks and works like a Mac app by default. The rail runs the full height of your display, and the window has a page for each part of the app. Choose Classic in Settings to keep the ocean."
+    "summary" : "The floating Mac panel is narrower, leaving more room for your work while keeping quota labels and reset times in view."
   },
-  "sha256" : "c65592225455f87da71ceae545d9c16f2c884c11fa8ac7169d1a5ad212a02aba",
-  "signature" : "TZjAk/kogcD2cajq/qB2diUuzua2HuyT5faKQpjvS9xx46yi2pB6zTSen00nNvvZcGJyXrs4P4WYBPLOEzqjAQ==",
-  "version" : "0.2.31"
+  "sha256" : "03638fe48945b498a213f5b89a9ba291caeb605c38b83034158a377feb84bb71",
+  "signature" : "f0KD59cwJrmUCUMjtqnAqDkz4XbUXKRf4OV1IIL7J3SyWI4++DNcV7zbCjNcjz1jahj6cD0EQYJ1OaUkKpS4DA==",
+  "version" : "0.2.39"
 }

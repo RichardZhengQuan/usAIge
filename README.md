@@ -116,7 +116,7 @@ usAIge is a native macOS floating AI usage rail. It shows real usage limits from
 
 In the Modern interface, **Usage** lists installed AI tools with quota readings first. Installed tools that still need a sign-in or access to their limits appear under **Not connected**. Each tool’s summary shows upcoming resets and current work. Click its header for the full reset schedule, credits, and active sessions. Each card remembers its own choice.
 
-Expand a disconnected Claude or Cursor card to open the app or check its usage again. In Claude, open **Settings → Usage** for a fresh plan reading. In Cursor, complete sign-in. usAIge rechecks when you return.
+Claude usage updates automatically from reports on this Mac. Between reports, the Usage card shows when Claude last reported each still-open window. For a disconnected Cursor card, open Cursor and complete sign-in. usAIge rechecks when you return.
 
 Open **Devices → iPhone & Watch**. The pairing card under **How it works** lets you enable sync, then shows a one-time code you can copy to pair an iPhone. Each dock below has an iPhone slot and an Apple Watch slot, visible even before the first pairing. If an older connection has no recorded phone, **Choose iPhone…** groups the devices on this Mac.
 
@@ -137,7 +137,7 @@ Oh My Pi's Google accounts stay hidden when its reader is on.
 - macOS 11 or later on an Apple-silicon Mac.
 - Swift 6.2 and Xcode 26 for source builds.
 - For local Codex limits: the ChatGPT or Codex macOS app, or a `codex` executable on `PATH`, with an existing Codex-managed ChatGPT sign-in.
-- For Claude limits: the Claude desktop app with its existing sign-in, installed before or after usAIge. usAIge reads its recorded usage in the background without setup, an extension, or a Claude Code session. The optional usage extension can fetch fresh readings every five minutes while its Claude Code subscription session's engine remains active, and holds a background task so Claude Desktop keeps one such engine running. usAIge never opens Claude's Usage page, brings Claude forward, offers sign-in, or reads Claude's passwords, keys, tokens, or cookies to refresh usage. If Claude stops producing readings, expired observations become unavailable.
+- For Claude limits: the Claude desktop app with its existing sign-in, installed before or after usAIge. usAIge reads its recorded usage in the background without setup, an extension, or a Claude Code session. The optional usage extension can fetch fresh readings every five minutes while its Claude Code subscription session's engine remains active, and holds a background task so Claude Desktop keeps one such engine running. usAIge never opens Claude's Usage page, brings Claude forward, offers sign-in, or reads Claude's passwords, keys, tokens, or cookies to refresh usage. The Usage card dates older readings and removes each window when it resets.
 - For Cursor limits: the Cursor app installed and signed in on this Mac.
 - For Grok Build limits: the Grok Build CLI signed in with `grok login`.
 - For JetBrains AI credits: a JetBrains IDE (or Android Studio) signed in to JetBrains AI that has used AI Assistant at least once.
@@ -169,9 +169,15 @@ When usAIge is the active app:
 | Shortcut | Action |
 | --- | --- |
 | ⌘N or ⌘0 | Open or restore the main window |
-| ⌘1 | Branches and Worktrees |
-| ⌘2 | Memory |
-| ⌘3 | Storage |
+| ⌘1 | Overview |
+| ⌘2 | Usage |
+| ⌘3 | CPU |
+| ⌘4 | Memory |
+| ⌘5 | Storage |
+| ⌘6 | Clean |
+| ⌘7 | Branches |
+| ⌘8 | Worktrees |
+| ⌘9 | iPhone & Watch |
 | ⌘R | Refresh usage, session status, and the visible workspace |
 | ⌘, | Settings |
 | ⌘W | Close the current window |
@@ -179,9 +185,11 @@ When usAIge is the active app:
 | ⌘H | Hide usAIge |
 | ⌘Q | Quit usAIge |
 
-Workspace pages require macOS 14 or later. The floating usage rail remains
-available when the main window closes. Shortcuts appear in the app menus;
-they do not register system-wide hotkeys.
+The number shortcuts follow the Modern sidebar on macOS 14 or later.
+In Classic, they open the corresponding sections, including the shared
+Overview and Branches & Worktrees sections. Find the shortcuts in the View menu.
+The floating rail stays available when the main window closes, and the usAIge
+menu-bar icon also offers Refresh.
 
 ## Package the application
 
@@ -196,9 +204,9 @@ The packaged application includes the custom usAIge icon in Finder, the Dock, Sp
 
 ## Install the public alpha
 
-Download `usAIge-0.2.31-alpha.dmg` and its checksum from the website. Open the disk image, then drag `usAIge.app` onto the Applications shortcut.
+Download `usAIge-0.2.39-alpha.dmg` and its checksum from the website. Open the disk image, then drag `usAIge.app` onto the Applications shortcut.
 
-In the 0.2.31 alpha, usAIge has a new **Modern** look by default: a full-height rail with one ring per AI tool, and a page in the window for Overview, Usage, Memory, Storage, Branches, Worktrees, and iPhone & Apple Watch. Usage shows when each limit resets and the free resets ChatGPT and Claude offer. Choose **Classic** in Settings to keep the ocean.
+The floating Mac panel is narrower, leaving more room for your work while keeping quota labels and reset times in view. Choose **Check for Updates** from the menu bar to open usAIge Settings and start a check immediately. The **Software updates** row scrolls into view and shows the result. Use **⌘1–⌘9** to switch pages.
 
 This alpha is ad-hoc signed and is not notarized because the project does not yet have a Developer ID Application certificate. On first launch:
 
@@ -212,7 +220,7 @@ To build and verify the installer locally:
 
 ```bash
 scripts/package-dmg.sh
-(cd dist && shasum -a 256 -c usAIge-0.2.31-alpha.dmg.sha256)
+(cd dist && shasum -a 256 -c usAIge-0.2.39-alpha.dmg.sha256)
 ```
 
 For headless packaging, reuse the layout from a trusted previous installer:
@@ -270,9 +278,9 @@ records its first reading, usAIge waits for one.
 Background file checks cannot make Claude produce a new reading. If Desktop
 pauses its own usage poller, the extension's held engine continues fetching
 usage. If that engine is also stopped, usAIge waits for
-Claude to produce fresh data through normal use. Accepted observations retain
-their original timestamps; observations older than 30 minutes become
-unavailable. usAIge does not open Claude to recover missing data.
+Claude to produce fresh data through normal use. After 30 minutes, the local Usage card labels the last confirmed percentages
+with their observation time. Each window disappears at its recorded reset.
+The rail, notifications and paired devices use fresh observations only.
 
 Cursor and Grok Build reuse the sign-ins their own clients already store on
 this Mac. usAIge holds those credentials in memory only for usage requests;
@@ -301,7 +309,7 @@ usAIge is updated. When that happens the rail keeps the last accepted values
 and marks them stale rather than inventing numbers.
 
 usAIge checks Desktop's local HTTP cache for a validated usage response
-for the most recently recorded organization. The response must be under
+for the most recently recorded organization. A live reading must be at most
 30 minutes old. Its server percentages and reset timestamps can advance an
 older history observation for that same organization; stale history numbers
 are never substituted for a current response. Future, conflicting,
@@ -455,7 +463,7 @@ Open **Settings** at the bottom of the main window’s sidebar, use Command-comm
 - Floating panel text size, opacity (0–100%), and scale (0.5×–1.5×). The panel fits its width to the text.
 - The app language under **Display → Language**. Choose **System Default**, **English**, or **简体中文**.
 - Beside **More**, choose **Something I like** for the Classic interface or **Something new** to return to Modern.
-- Independent menu bar and Dock icon switches. Hover over the menu bar gauge to reveal the panel. Click it for **Open usAIge**, **Show Floating Panel**, **Settings…**, and **Quit usAIge**.
+- Independent menu bar and Dock icon switches. Click the menu bar gauge for **Open usAIge**, **Show Floating Panel**, **Refresh**, **Settings…**, and **Quit usAIge**.
 - Optional automatic launch when you log in to your Mac.
 - Automatic update checks, local new-version notifications, and one-click in-app updates.
 - A native, account-free feedback form that records the message and basic app/system context on the usAIge server.
@@ -480,6 +488,8 @@ The rail shows what your AI tools are working on, without opening anything:
 - Clicking Memory or Storage opens its resource details.
 
 The AI process breakdown counts each tool's app and helpers plus processes running in its session folders. Each process is counted once. The rail reads the process list and each session's `.git/HEAD` every 10 seconds. In a folder macOS protects, it uses the branch the session's own log last recorded. Cursor and Grok Build do not record one.
+
+Overview shows system readings and totals from projects already scanned. To include a protected project folder, open **Clean** or **Storage** and click **Scan Project** under **Project Folders**. macOS asks for access if needed. usAIge scans the selected project for the rest of that launch. Use **Add Folder…** to choose a project that isn’t listed. Storage scans skip the Pictures folder and photo libraries.
 
 On macOS 14 and later, launching usAIge opens its main **Overview** window. Clicking its Dock icon restores that window. Login and background launches keep the rail available without opening the main window. **AI tools usage** appears first as a compact adaptive grid with equal-size cards and grouped quota windows. **Local workspace usage** contains the complete memory and storage ocean, **Scan for Cleanup…**, and Recently Deleted recovery for Git work. Weather controls sit beside the ship selector. Cleanup progress and results open in a popup and remain available after hiding the popup or closing and reopening the main window. **Branches and Worktrees** has status tabs with **All** selected initially and a visible **Rescan** button. The sidebar jumps to Overview, Resources, and Branches and Worktrees, and opens **Settings** as a page in the main window. When a newer compatible build is available, an **Update** button appears above Settings. Click it to see download and installation progress in that same spot. Command-comma also opens Settings, which contains **Read Everything Again** and **Add Folder…**. Search and project filtering remain in the overview toolbar. Legacy Cleanup commands focus local storage.
 
@@ -533,7 +543,7 @@ Merges are detected by content, so squash and rebase merges count without asking
 
 **Delete** removes the folder with `git worktree remove` and deletes the local branch after a review. It rechecks ignored contents, Git state and activity before acting. **Undo** recreates the local branch and checkout from Git. **Recently Deleted** offers the same for two weeks, subject to Git retaining the commits. Rows with ignored contents that cannot be verified as generated start unticked, and ignored files are permanently lost if you confirm their removal. Stashes live in the shared repository and survive the delete.
 
-Sessions are found from the logs of Claude Code, Codex, Cursor, and Grok Build, reading only each log's working folder, branch, and title fields, plus the session names Codex and Cursor keep for each thread. Tools without a log reader still show as **In use** while they have a process in the folder, but an editor with the folder open usually doesn't, because its process runs elsewhere. **No sessions found** doesn't prove a worktree is unused. Sizes come from `du`, so deleting files APFS shares with another folder can free less than shown. Folders in Documents, Desktop, Downloads, and iCloud Drive are skipped until you choose **Check This Folder**, and in folders iCloud manages usAIge lists branches without reading files, because that can start downloads.
+Sessions are found from the logs of Claude Code, Codex, Cursor, and Grok Build, reading only each log's working folder, branch, and title fields, plus the session names Codex and Cursor keep for each thread. Tools without a log reader still show as **In use** while they have a process in the folder, but an editor with the folder open usually doesn't, because its process runs elsewhere. **No sessions found** doesn't prove a worktree is unused. Sizes come from `du`, so deleting files APFS shares with another folder can free less than shown. Projects in Documents, Desktop, Downloads, and iCloud Drive are skipped until you choose one to scan. For projects managed by iCloud, usAIge lists branches without reading working files, which can trigger downloads.
 
 ## Updates
 

@@ -184,7 +184,10 @@ private struct WidgetQuotaColumn: View {
     }
 
     private var toolMark: ToolMark {
-        ToolMark(toolName: snapshot.toolName, symbolName: snapshot.toolSymbolName)
+        ToolMark(
+            toolName: snapshot.toolName,
+            symbolName: snapshot.toolSymbolName
+        )
     }
 
     @ViewBuilder

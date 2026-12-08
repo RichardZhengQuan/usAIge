@@ -14,8 +14,6 @@ enum MagnetGeometry {
     static let snapDistance: CGFloat = 32
     /// How much of a hidden rail stays on screen so it never fully disappears.
     static let hiddenPeek: CGFloat = 2
-    /// How close to the physical screen edge the pointer must be to reveal.
-    static let revealDistance: CGFloat = 1
     /// The pointer must be this far outside a revealed rail before it hides.
     static let hideMargin: CGFloat = 2
 
@@ -85,17 +83,19 @@ enum MagnetGeometry {
         return frame
     }
 
-    /// Whether a pointer at `pointer` is pushing against the docked edge, the
-    /// way the Dock is summoned.
+    /// The pointer must be on the outermost pixel on the docked side.
     static func pointerReveals(
         pointer: CGPoint,
         edge: MagnetEdge,
-        screenFrame: CGRect
+        screenFrame: CGRect,
+        backingScaleFactor: CGFloat
     ) -> Bool {
-        guard pointer.y >= screenFrame.minY, pointer.y <= screenFrame.maxY else { return false }
+        // AppKit's screen coordinates include the top and left edges.
+        guard pointer.y > screenFrame.minY, pointer.y <= screenFrame.maxY else { return false }
+        let pixel = 1 / backingScaleFactor
         switch edge {
-        case .left: return (screenFrame.minX...screenFrame.minX + revealDistance).contains(pointer.x)
-        case .right: return (screenFrame.maxX - revealDistance...screenFrame.maxX).contains(pointer.x)
+        case .left: return (screenFrame.minX..<(screenFrame.minX + pixel)).contains(pointer.x)
+        case .right: return ((screenFrame.maxX - pixel)..<screenFrame.maxX).contains(pointer.x)
         }
     }
 
