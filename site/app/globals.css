@@ -165,7 +165,6 @@ strong { font-weight: 600; }
 .pill-button:hover { background: var(--accent-hover); }
 .pill-button:active { transform: scale(0.98); }
 .pill-button .glyph { width: 20px; height: 20px; }
-.pill-button--large { min-height: 52px; padding: 0 24px 0 20px; font-size: 17px; letter-spacing: -0.01em; }
 
 /* ---------- Hero ---------- */
 .hero {
@@ -180,9 +179,9 @@ strong { font-weight: 600; }
 .hero h1 { margin-top: 8px; font-size: clamp(44px, 7vw, 80px); line-height: 1.05; font-weight: 700; letter-spacing: -0.015em; }
 .hero__lead { max-width: 740px; margin: 26px auto 0; color: var(--text-2); font-size: 21px; line-height: 1.381; letter-spacing: 0.011em; }
 .hero__lead strong, .lead strong { color: var(--text); }
-/* The gap keeps the badge's required clear space (a quarter of its height). */
-.hero__ctas { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 16px 20px; margin-top: 34px; }
-.hero__meta { display: flex; flex-direction: column; gap: 2px; margin-top: 20px; color: var(--text-3); font-size: 14px; letter-spacing: -0.016em; }
+.hero__ctas { display: flex; justify-content: center; margin-top: 34px; }
+.hero__links { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 32px; margin-top: 26px; }
+.hero__meta { margin-top: 6px; color: var(--text-3); font-size: 14px; letter-spacing: -0.016em; }
 
 .scene {
   position: relative;
@@ -365,6 +364,10 @@ strong { font-weight: 600; }
 /* ---------- Get usAIge ---------- */
 .get-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 .get-card { display: flex; flex-direction: column; align-items: flex-start; padding: 38px 36px 36px; }
+.get-card--alpha { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) auto; gap: 48px; align-items: start; }
+.get-card--alpha .get-card__intro > p { margin-top: 8px; color: var(--text-2); }
+.get-card--alpha .steps { margin-top: 6px; }
+.get-card--alpha .get-card__action { margin-top: 0; padding-top: 4px; }
 .get-card__icon { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 22px; border-radius: 14px; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .get-card__icon .glyph { width: 28px; height: 28px; }
 .get-card h3 { font-size: 24px; line-height: 1.17; letter-spacing: 0.009em; }
@@ -399,6 +402,8 @@ strong { font-weight: 600; }
   .bento { grid-template-columns: repeat(2, 1fr); }
   .devices { grid-template-columns: 1fr; gap: 56px; }
   .devices__art { min-height: 660px; }
+  .get-card--alpha { grid-template-columns: 1fr 1fr; }
+  .get-card--alpha .get-card__action { grid-column: 1 / -1; flex-direction: row; align-items: center; }
 }
 
 /* ---------- Small widths ---------- */
@@ -412,9 +417,12 @@ strong { font-weight: 600; }
   .hero__icon { width: 80px; height: 80px; border-radius: 18px; }
   .hero h1 { font-size: 40px; }
   .hero__lead, .lead { font-size: 19px; line-height: 1.42; }
+  .hero__links { flex-direction: column; align-items: center; }
   .scene { margin-top: 52px; border-radius: 16px; }
   .eyebrow { font-size: 17px; }
-  .tool-grid, .bento, .mac-tiles, .privacy-grid, .devices__features, .get-grid { grid-template-columns: 1fr; }
+  .tool-grid, .bento, .mac-tiles, .privacy-grid, .devices__features, .get-grid, .get-card--alpha { grid-template-columns: 1fr; }
+  .get-card--alpha { gap: 24px; }
+  .get-card--alpha .get-card__action { flex-direction: column; align-items: flex-start; }
   .tool-card, .tile, .get-card { padding: 30px 26px; }
   .media-tile { padding: 30px 26px 0; }
   .media-tile__media { height: auto; max-height: 300px; }
