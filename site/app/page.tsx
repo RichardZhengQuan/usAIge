@@ -8,11 +8,8 @@ const releaseBaseUrl = "https://pmrichq.com/project/usaige";
 const downloadUrl = `${releaseBaseUrl}/usAIge-0.2.39-alpha.dmg`;
 const checksumUrl = `${releaseBaseUrl}/usAIge-0.2.39-alpha.dmg.sha256`;
 
-// The App Store listings are not live yet. Until they are, both badges lead to
-// the "Get usAIge" section; replace each value with its listing's URL. Apple's
-// artwork license allows the download badges only once the apps are available.
-const macAppStoreUrl = "#get";
-const iosAppStoreUrl = "#get";
+// usAIge for Mac, iPhone and iPad (with the Apple Watch app) share one App Store listing.
+const appStoreUrl = "https://apps.apple.com/us/app/usaige/id6838612177";
 
 const toolGroups = [
   {
@@ -83,13 +80,13 @@ const appStoreBadges = {
  * Apple's official badge artwork, used unmodified (App Store Marketing Guidelines):
  * the preferred black badge, at least 40 px tall, one badge per layout.
  */
-function AppStoreBadge({ store, href, height = 44 }: { store: keyof typeof appStoreBadges; href: string; height?: number }) {
+function AppStoreBadge({ store, height = 44 }: { store: keyof typeof appStoreBadges; height?: number }) {
   const badge = appStoreBadges[store];
-  const image = <img src={assetUrl(badge.file)} alt={badge.label} width={Math.round((badge.width / 40) * height)} height={height} />;
-  // Until the listing is live the badge points into this page; scroll there like the other in-page links.
-  return href.startsWith("#")
-    ? <SectionLink className="store-badge" targetId={href.slice(1)}>{image}</SectionLink>
-    : <a className="store-badge" href={href}>{image}</a>;
+  return (
+    <a className="store-badge" href={appStoreUrl}>
+      <img src={assetUrl(badge.file)} alt={badge.label} width={Math.round((badge.width / 40) * height)} height={height} style={{ height }} />
+    </a>
+  );
 }
 
 /** A limit ring as the rail draws it: a tinted track and the remaining arc. */
@@ -154,7 +151,7 @@ export default function Home() {
               Live limits for <strong>15 AI tools</strong> and the status of <strong>every agent session</strong>, in one quiet rail on your Mac — and on your iPhone, iPad, and Apple Watch.
             </p>
             <div className="hero__ctas">
-              <AppStoreBadge store="mac" href={macAppStoreUrl} height={52} />
+              <AppStoreBadge store="mac" height={52} />
             </div>
             <p className="hero__links">
               <SectionLink className="link" targetId="devices">usAIge for iPhone and iPad <span aria-hidden="true">›</span></SectionLink>
@@ -369,8 +366,8 @@ export default function Home() {
                 ))}
               </ul>
               <div className="devices__cta">
-                <AppStoreBadge store="ios" href={iosAppStoreUrl} />
-                <small>Includes the Apple Watch app. Pairs with usAIge on your Mac.</small>
+                <AppStoreBadge store="ios" />
+                <small>Includes the Apple Watch app. Requires iOS 18 or later and pairs with usAIge on your Mac.</small>
               </div>
             </div>
             <div className="devices__art">
@@ -410,13 +407,13 @@ export default function Home() {
                 <span className="get-card__icon"><Glyph name="mac" /></span>
                 <h3>usAIge for Mac</h3>
                 <p>The rail, agent status, and the main window, made for macOS.</p>
-                <div className="get-card__action"><AppStoreBadge store="mac" href={macAppStoreUrl} /></div>
+                <div className="get-card__action"><AppStoreBadge store="mac" /></div>
               </article>
               <article className="card get-card">
                 <span className="get-card__icon"><Glyph name="phone" /></span>
                 <h3>usAIge for iPhone &amp; iPad</h3>
-                <p>Usage, widgets, and alerts away from your desk. Includes the Apple Watch app and pairs with usAIge on your Mac.</p>
-                <div className="get-card__action"><AppStoreBadge store="ios" href={iosAppStoreUrl} /></div>
+                <p>Usage, widgets, and alerts away from your desk. Includes the Apple Watch app, requires iOS 18 or later, and pairs with usAIge on your Mac.</p>
+                <div className="get-card__action"><AppStoreBadge store="ios" /></div>
               </article>
               <article className="card get-card get-card--alpha" id="install">
                 <div className="get-card__intro">
